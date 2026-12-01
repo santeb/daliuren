@@ -281,7 +281,9 @@ select.ipt option{background:var(--bg)}
       <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn2" id="btnHist" title="本设备保存的最近课例，点开可一键复现">&#128337; 课例</button>
         <button class="btn2" id="btnPro" title="展开十二天将、神煞、核心术语等专业细节">&#9788; 专业模式</button>
-        <button class="btn2" id="btnAI" title="AI 白话深度解读（盘面事实供学习参考）">&#10022; AI 解读</button>
+        <button class="btn2" id="btnAI" title="基础解读：每天免费 1 次">&#10022; AI 解读</button>
+        <button class="btn2" id="btnAIDeep" title="高级解读：逐层拆解+类神对照+毕法落盘，需兑换码次数包">&#10022; 高级解读</button>
+        <button class="btn2" id="btnRedeem" title="有兑换码？点这里激活解读次数包">&#8853; 兑换码</button>
         <button class="btn2" id="btnExport" title="导出JSON">&#8595; 导出</button>
         <button class="btn2" id="btnTTS" title="语音播报">&#9834; 播报</button>
       </div>
@@ -344,6 +346,54 @@ select.ipt option{background:var(--bg)}
     <div id="aiOut" class="itp"></div>
   </div>
 
+  <!-- 兑换码说明弹层（2026-12-01 MVP）：购买说明+收款码+兑换框。
+       收款码图片放 assets/wxpay.png 即自动显示；图片未放置/加载失败时回退到 payQrFallback 占位。
+       全文口径=「解读次数/学习参考」，不出现命运/测算/算命类表述。 -->
+  <div id="redeemMask" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;align-items:center;justify-content:center;padding:16px">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;max-width:420px;width:100%;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.6)">
+      <div style="font-family:'Ma Shan Zheng',cursive;font-size:1.3rem;color:var(--gold2);letter-spacing:.12em;margin-bottom:8px">&#10022; 高级解读次数包</div>
+      <div style="font-size:.8rem;color:var(--text);line-height:1.9;margin-bottom:14px">
+        <b style="color:var(--gold2)">20 次 · 9.9 元 · 60 天有效</b>（自激活日起算）<br>
+        次数包用于「高级解读」（逐层拆解+类神对照+毕法落盘），1 次扣 1 次；<br>
+        基础解读每天免费 1 次照常保留，不受影响。<br>
+        解读只讲盘面象意，供学习参考，不作吉凶判断。<br>
+        <span style="color:var(--gold2)">没用过高级解读？关闭本弹层后点「&#10022; 高级解读」，每设备可免费体验 1 次。</span>
+      </div>
+      <!-- 2026-12-01 转化钩子②：真实盘例脱敏静态样例，零额度消耗，买家决策瞬间看得见货 -->
+      <details style="margin-bottom:14px;border:1px solid var(--border);border-radius:8px;padding:10px 12px">
+        <summary style="cursor:pointer;color:var(--gold2);font-size:.8rem">先看示例 · 高级解读长这样（真实盘例，已脱敏）</summary>
+        <div style="font-size:.75rem;color:var(--dim);line-height:1.9;margin-top:8px">
+          【一句话判断】此行可成，但过程多磨：起步有人扶、中间有扯皮、末了须防小失，备足耐心则无大碍。<br><br>
+          【逐层拆解】初传未土乘天后，天后主妇女恩泽、庇护柔顺，但未为墓神又处囚地——像一块温着的热土，起步有人照应却快不起来，宜按部就班。中传子水乘勾陈，勾陈主纠纷纠缠、田土讼狱，子水又克未土——过程里有扯皮推诿，多半卡在钱、物、手续这类事上，急不得。末传巳火乘玄武，玄武主暗昧遗失，巳火又克子水——收尾须防暗处的小损失：丢件、漏带、信息不对称，临行清单过两遍可化解大半。<br><br>
+          【类神对照】问出行以丑为类神：丑土临日干之上乘青龙，青龙是喜庆吉将，丑土与日干比和——出行之心已定、自身动力足；表象光明，实情看阴神，行前把中传那段扯皮安排妥当，此行表里俱顺。<br><br>
+          【毕法落盘】三传未→子→巳递相克制，应毕法「三传互克众人欺」：过程中各执一词、多头管理之象，凡事先拿到明确答复再动身。<br><br>
+          【应期与建议】类神丑土旺于冬，应期多在丑日或辰戌丑未之日；出行宜定在丑日前后，行李证件双查，途中纠纷让三分。<br><br>
+          【名词小课堂】墓神：十二支中辰戌丑未称四墓，主停滞收藏；阴神：类神背后那一支，藏实情。
+        </div>
+      </details>
+      <div style="border:1px dashed var(--border);border-radius:8px;padding:14px;text-align:center;margin-bottom:14px">
+        <!-- 收款码：图片放 assets/wxpay.png 即自动显示；未放置/加载失败回退到占位 -->
+        <div id="payQrSlot" style="margin:0 auto 10px">
+          <img src="assets/wxpay.png" alt="微信收款码" style="display:block;width:190px;max-width:100%;height:auto;margin:0 auto;border-radius:6px" onerror="this.style.display='none';var f=document.getElementById('payQrFallback');if(f)f.style.display='flex'">
+          <div id="payQrFallback" style="display:none;width:160px;height:160px;margin:0 auto;border:1px dashed var(--border);border-radius:6px;align-items:center;justify-content:center;color:var(--faint);font-size:.72rem;line-height:1.7">微信收款码<br>（待放置图片）</div>
+        </div>
+        <div style="font-size:.75rem;color:var(--dim);line-height:1.8;text-align:left">
+          <b style="color:var(--text)">获取方式（三步）：</b><br>
+          ① 添加微信：<span id="wxIdSlot" style="color:var(--gold2)">gslspa_</span><br>
+          ② 微信转账 <b style="color:var(--text)">9.9 元</b>，备注「六壬」<br>
+          ③ 等待发码（一般几分钟内），拿码回本页输入激活<br>
+          <span style="color:var(--faint);font-size:.7rem">仅微信收款；兑换码一经发出不退换</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <input id="redeemInput" class="ipt" style="flex:1;height:38px;padding:0 12px;font-size:.85rem" placeholder="输入兑换码 DR-XXXXX-XXXXX" autocomplete="off">
+        <button class="btn2" id="redeemGo" style="height:38px;padding:0 18px;font-size:.85rem">激活</button>
+      </div>
+      <div id="redeemMsg" style="font-size:.75rem;color:var(--gold2);min-height:1.4em;margin-bottom:10px"></div>
+      <div style="text-align:right"><button class="btn2" id="redeemClose" style="height:34px;padding:0 16px;font-size:.78rem">关闭</button></div>
+    </div>
+  </div>
+
   <div id="proWrap" style="display:none">
   <div class="bgrd">
     <div class="cd">
@@ -397,6 +447,24 @@ var SHENG={'木':'水','火':'木','土':'火','金':'土','水':'金'};
 var LODGE_STEMS={1:[9],2:[0],4:[1],5:[2,4],7:[3,5],8:[6],10:[7],11:[8]};
 
 var TIANJIANG=['贵人','螣蛇','朱雀','六合','勾陈','青龙','天空','白虎','太常','玄武','太阴','天后'];
+// 2026-12-01 天将主事类象（白话，供 AI 解读兜底）：十二天将本身承担类神职能
+// （青龙主财喜、朱雀主文书口舌……，《大全》神将释/《指南》通识）。未选事类时
+// 以三传乘将类象作类神替身，类神对照节不再交白卷。纪律：只给象意不下断语，
+// AI 只许照转此处注入的类象，不许自行发挥。
+var TIANJIANG_XIANG={
+  '贵人':'尊长贵人，有身份、能搭把手的人',
+  '螣蛇':'惊吓忧疑，缠绕反复、虚惊怪异之事',
+  '朱雀':'文书消息，口舌争吵、音讯往来',
+  '六合':'合作婚恋，中介、和合之事',
+  '勾陈':'纠纷纠缠，田土讼狱、拖磨难解',
+  '青龙':'钱财喜庆，进财、好事将近',
+  '天空':'虚诈落空，吹嘘不实、白忙一场',
+  '白虎':'凶险病伤，道路凶动、孝服之事',
+  '太常':'衣食宴饮，俸禄、旧例常规',
+  '玄武':'暗昧盗失，阴私、丢东西',
+  '太阴':'暗中行事，妇女、隐私之事',
+  '天后':'妇女恩泽，庇护、柔顺之事'
+};
 /* 十天将象意（**古书标签**，不是对本案的判断）
    ⚠️ 2026-11-03 改写：原值第二句是「临身主进财或喜事临门」「得之者诸事顺遂」这类
    **对当事人结果的预判**，与本页「不作吉凶判断」的立场冲突，全部删除。
@@ -3202,9 +3270,12 @@ function renderInterp(r,q,ft){
     qSection+
     renderLeishen(r)+
     renderNianming(r)+
-    // 2026-11-16：白话解读放在解读内容的最末、附注之前 —— 附注是黑历史式的口径说明，
-    // 用户真正想看的「人话总结」不该被那面文字墙挡在后面。
-    renderBaihua(r)+
+    // 2026-11-16：白话解读放在解读内容的最末、附注之前。
+    // 2026-12-01：AI 解读上线（免费 1 次/天 + 付费高级版）后，静态白话与其撞位——
+    // 同样的翻译内容不该在付费钩子前白送。降级为默认收起的「白话速览」折叠兜底：
+    // 平时不抢戏，AI 限额用完/上游 429 时仍是零成本出口。renderBaihua 函数与测试组 24 不动。
+    '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:.8rem;color:var(--dim);text-indent:0">&#9670; 白话速览（点开看，或点上方「&#10022; AI 解读」听 AI 讲）</summary>'+
+    '<div style="margin-top:8px">'+renderBaihua(r)+'</div></details>'+
     '<div class="sep">◆ ◇ ◆</div>'+
     '<p style="font-size:.78rem;color:var(--faint);text-indent:0;line-height:1.8">'+
     '附注：本页面为六壬算法教学演示版，融合九宗门起传、月将节气定位、贵人顺逆排将、十二天将、神煞、长生十二宫、德禄等核心要素。'+
@@ -3768,6 +3839,7 @@ document.getElementById('btnTTS').addEventListener('click',function(){
 var AI_PROXY='https://1348414230-jbb439qtz3.ap-guangzhou.tencentscf.com';  // SCF Web函数（2026-11-18）
 var AI_FREE_PER_DAY=1;      // 每天免费次数（方案C）
 var AI_MODEL_NOTE='GLM-4-Flash · 云端生成，仅供参考';
+var AI_MODEL_NOTE_DEEP='高级模型 · 云端生成，仅供参考';  // 2026-12-01 高级版双模型分流：SCF 按 deep 走 GLM_MODEL_DEEP
 
 function aiQuota(){
   // 2026-11-27：日期取本地时区（原 toISOString 是 UTC，中国访客要等到早上 8 点才刷新，改后 0 点即刷）
@@ -3779,12 +3851,122 @@ function aiQuota(){
     return {d:today,used:rec.n||0,left:Math.max(0,AI_FREE_PER_DAY-(rec.n||0))};
   }catch(e){return {d:today,used:0,left:AI_FREE_PER_DAY};}
 }
-function aiUseOnce(){
+function aiUseOnce(deep){
+  // 2026-12-01 版本分轨：基础版只扣免费额度（每天 1 次的钩子不变），
+  // 高级版只扣兑换包——免费额度永远碰不到高级版，版本差异就是变现钩子。
   try{
+    if(deep){
+      var rec=paidRec();
+      if(rec){
+        localStorage.setItem('dlr_paid',JSON.stringify({c:rec.c,a:rec.a,left:rec.left-1}));
+        return;   // 有包扣包，不消耗试用资格（试用留给没包的人）
+      }
+      if(!deepTrialUsed()){ deepTrialMark(); return; }  // 无包首用=免费体验，成功后到此标记
+      return;
+    }
     var qq=aiQuota();
     localStorage.setItem('dlr_ai',JSON.stringify({d:qq.d,n:qq.used+1}));
   }catch(e){}
 }
+// ═══ 兑换码次数包（2026-12-01 MVP）═══
+// 纪律：
+// ① 码表只存哈希（SHA-256），明文码表只在本地 cases/redeem/（该目录从不进仓库）；
+//    生成/换批次跑 tools/gen_codes.js，把打印出的 REDEEM_HASHES 数组粘贴到下面替换；
+// ② 口径=「高级解读次数包」20 次 · 60 天有效（自激活日起），合规话术同 AI 解读（学习参考，不断吉凶）；
+// ③ 消耗分轨（2026-12-01）：基础版只扣免费额度，高级版只扣兑换包；仅解读成功才扣（与免费口径一致）；
+// ④ MVP 校验在前端（localStorage 键 dlr_paid 记激活态），同码多设备共用为已知限制，
+//    二期升级：SCF 侧校验+首用绑定设备。
+var REDEEM_TOTAL=20, REDEEM_DAYS=60;
+var REDEEM_HASHES=[  // 由 tools/gen_codes.js 生成，粘贴替换。正式批次 first（2026-12-01，20 张），
+  // 明文码表在本地 cases/redeem/first-20261201.json（从不进仓库）；卖完生成下一批再替换
+  'ffe6e535e849edaadc13df5017a54118eedef981a966aa4417eee9d6c7300453',
+  '2e521eb7464bab200f619bd8c3b7c7c8512aae661723bdbae3779d6d56dd4bc1',
+  '5c988e547099deacdb9fd8da9a5303a85d4058514223e8d6eaedded2adb9efaa',
+  '7ffdf181c47feb1dde8c7f92151966585ffb70e20d40d16e0c0e099ea6c3bc50',
+  'b342258109ccc8604d4f12da5da32e86c55be0799eb842702384ec6128ab60cc',
+  'a5c9d23f6fdb8119cc2accddf220c2182f631555936fc49d5648af2c3a07e89c',
+  'f444c9e22787124318848f6498d2edbddff96f2d9e5d11431a09261d616ec185',
+  '36834e217e975cb950b751e63843e9aeb9c1650b679c2e2c74a2bed5206ea33c',
+  'ff0c427ca4be46300be17b619eac179c49405c267a0ea1622f54f16f81044d13',
+  '73d18ae41e62fe51e5391378c66e1261472db5624a97ce72cdc7847528050cd4',
+  'abebeda10a34f7081a683d38ddcf8e6b7a735bd4c8d416d75da5ea1ff93bf932',
+  'd9912b053954535abd32275322185d03a7aa0746d48edf9c1b78ac74a119c8d0',
+  '1689bb9a89a3aadf27e44360cfd0be864cdbdd44311248073a838be6624d5d93',
+  '35bb560f0995a30129548378d7e7331d7dcd75a8ae74638daa25bc38b245f554',
+  'c83efc187bd374003e04d0f77f3030bff9e8c6d34de60012afa76ff9f0e8d9d5',
+  '2d80e6167d1bc56475845bd6b6cad82d49802368cfe461baa5198214ede8bdd8',
+  'e85147bbcef09eba763b4c67ed356ca1ce0ee8a3ebfa0aaa625865590b20d435',
+  '466abe261519a8a20e9f31caa072a24aa5bd58b8049345240981f24490fa647d',
+  'ab2a795bd15008853c18a91004537275f762140681cdb1a2ed4c81ecbc49610b',
+  'e8a1f32eae087dbfd505e4f920109479ecdb02a1816e1b754605a2ba3a55639b',
+];
+function redeemNorm(s){return String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');}
+function sha256Hex(str){ // SubtleCrypto：需 https 或 localhost 环境（GitHub Pages/本地服务器均满足）
+  return crypto.subtle.digest('SHA-256',new TextEncoder().encode(str)).then(function(buf){
+    var a=new Uint8Array(buf),o='';
+    for(var i=0;i<a.length;i++) o+=('0'+a[i].toString(16)).slice(-2);
+    return o;
+  });
+}
+function paidRec(){ // 激活态 {c:码, a:激活时间戳, left:剩余}；过期/耗尽返回 null
+  try{
+    var rec=JSON.parse(localStorage.getItem('dlr_paid')||'null');
+    if(rec&&rec.c&&rec.a&&typeof rec.left==='number'
+      &&Date.now()-rec.a<=REDEEM_DAYS*864e5&&rec.left>0) return rec;
+  }catch(e){}
+  return null;
+}
+function paidLeft(){var r=paidRec();return r?r.left:0;}
+// 2026-12-01 转化钩子：每设备免费体验高级版 1 次（键 dlr_deep_trial_v1）。只在解读成功后标记
+// （与「成功才扣次数」同口径）；清 localStorage 会连带清掉免费版计数，防刷水位与免费钩子同级。
+function deepTrialUsed(){try{return localStorage.getItem('dlr_deep_trial_v1')==='1';}catch(e){return true;}}
+function deepTrialMark(){try{localStorage.setItem('dlr_deep_trial_v1','1');}catch(e){}}
+function doRedeemCode(c){ // 核心校验：返回 Promise<{ok,msg}>；校验在前端，码表只有哈希
+  c=redeemNorm(c);
+  if(!c) return Promise.resolve({ok:false,msg:'请输入兑换码'});
+  var cur=paidRec();
+  if(cur&&redeemNorm(cur.c)===c)
+    return Promise.resolve({ok:false,msg:'这个码已在本机激活，剩余 '+cur.left+' 次，无需重复激活'});
+  return sha256Hex(c).then(function(h){
+    if(REDEEM_HASHES.indexOf(h)<0) return {ok:false,msg:'兑换码无效，请核对后重试'};
+    localStorage.setItem('dlr_paid',JSON.stringify({c:c,a:Date.now(),left:REDEEM_TOTAL}));
+    var d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    return {ok:true,msg:'激活成功！+20 次高级解读（'+ds+' 起算，60 天内有效）。基础解读每天免费 1 次不受影响。'};
+  });
+}
+function doRedeem(){ // 打开说明弹层（购买方式+兑换框）
+  var m=document.getElementById('redeemMask');
+  if(!m)return;
+  m.style.display='flex';
+  var inp=document.getElementById('redeemInput'),msg=document.getElementById('redeemMsg');
+  if(inp){inp.value='';try{inp.focus();}catch(e){}}
+  if(msg)msg.textContent='';
+}
+(function(){
+  var go=document.getElementById('redeemGo'),inp=document.getElementById('redeemInput'),
+      msg=document.getElementById('redeemMsg'),mask=document.getElementById('redeemMask'),
+      close=document.getElementById('redeemClose');
+  if(go) go.addEventListener('click',function(){
+    if(!msg||!inp)return;
+    msg.textContent='正在校验…';
+    doRedeemCode(inp.value).then(function(res){
+      msg.textContent=res.msg;
+      if(res.ok){
+        inp.value='';
+        var qt=document.getElementById('aiQuota');
+        if(qt){var nq=aiQuota();qt.textContent='今日免费剩余 '+nq.left+' 次 · 兑换包 '+paidLeft()+' 次 · '+AI_MODEL_NOTE;}
+      }
+    }).catch(function(){msg.textContent='本环境不支持兑换校验（页面需以 https 或本地服务器方式打开）';});
+  });
+  if(inp) inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&go)go.click();});
+  if(close) close.addEventListener('click',function(){if(mask)mask.style.display='none';});
+  if(mask) mask.addEventListener('click',function(e){if(e.target===mask)mask.style.display='none';});
+  var _btnRedeem=document.getElementById('btnRedeem');
+  if(_btnRedeem){
+    _btnRedeem.style.display=AI_PROXY?'':'none';  // AI 通道未配置时与解读按钮同进退
+    _btnRedeem.addEventListener('click',doRedeem);
+  }
+})();
 // ═══ 毕法赋命中引擎（2026-11-25）═══
 // 《毕法赋》百法中可由盘面机械复核的条文在此命中：
 // AI 解读据此注入【毕法提示】（全量百法约三千字会挤爆 prompt，只挑命中的 0-6 条）；
@@ -3904,7 +4086,9 @@ function classSanChuan(r,key){
     kong:kong.join('、')||null};
 }
 
-function aiBuildPrompt(r,q,qtOverride){
+function aiBuildPrompt(r,q,qtOverride,deep){
+  // 2026-12-01 高级版（方案①）：deep=true 走深化框架——逐层拆解+类神对照+毕法落盘，
+  // 输出加厚到 900-1400 字；结论纪律不变（只许照转引擎判定）。
   // 2026-11-19：事类以「本次点 AI 时的最新锁定」为准——起课后才点事类按钮、
   // 或在问题框里打了含关键词的话，都算数（此前只认起课那一刻的 r.qtype，
   // 「先起课后选事类」的用法会拿不到类神块，AI 只能泛讲）。
@@ -3913,19 +4097,27 @@ function aiBuildPrompt(r,q,qtOverride){
   // 2026-11-27 Prompt 二期（方案①）：小模型不够聪明，就让它少推理——
   // 引擎判词/应期/结构标签直接注入为【引擎判定】，AI 只做「照稿翻译+白话展开」，
   // 结论纪律从「不许断吉凶」升级为「只许照转引擎判定、不得自行得出」。
-  L.push('你是大六壬课象讲解者。读者是完全没学过六壬的新手。依据下面给出的盘面事实与引擎判定，写一篇 500-800 字的白话解读，让新手读完后明白「这张盘到底在说什么」。');
+  L.push(deep
+    ?'你是大六壬课象讲解者。读者是完全没学过六壬的新手。依据下面给出的盘面事实与引擎判定，写一篇 900-1400 字的深度白话解读（高级版），让新手不但明白「这张盘在说什么」，还明白「每一层为什么这么说」。'
+    :'你是大六壬课象讲解者。读者是完全没学过六壬的新手。依据下面给出的盘面事实与引擎判定，写一篇 500-800 字的白话解读，让新手读完后明白「这张盘到底在说什么」。');
   L.push('硬性规则：');
-  L.push('1. 按下面四个小标题分段写（用【】标出）：');
+  L.push('1. 按下面'+(deep?'六':'四')+'个小标题分段写（用【】标出）；某一节确无对应材料时直接跳过该节标题、不写空段落；只写上面列出的节，禁止自创节名、禁止在结尾另加总结节；同一句话或同一层意思不得在两个节里重复出现：');
   L.push('【一句话判断】若给出【引擎判定】，第一句照转判词主线——可换成自己的白话，但结论方向与强度不得改动（判可不说难、判难不说可）；若判词为「类神未定」，则明说「此课未取到明确类神，只能讲盘面结构」，不许硬给结论；');
-  L.push('【盘面依据】写 3 条，每条都必须引用所给数据块（盘面事实、类神事实、类神三传、毕法提示、引擎判定）里给出的原数据（三传、乘将、空亡、生克、条文、判定依据），把数据翻译成生活化的处境；禁止引用任何未注入的内容；');
-  L.push('【应期与建议】若给出应期窗口则照转，并用一句白话解释为什么是这个节奏；没有则写「本盘不指日期」并照转原因。最后给一条可执行的日常行动建议（不涉及健康、投资、婚姻的具体决策）；');
-  L.push('【名词小课堂】挑 2-3 个本盘实际用到的术语（天将、生克、神煞、课体等），每个一两句白话解释它在这张盘里扮演什么角色；');
+  if(deep){
+    L.push('【逐层拆解】按 初传（事情因何而起）→ 中传（过程如何转折）→ 末传（最终走向收束）的顺序逐层讲，每层必须引用该传的支、乘将、空亡/生克等原数据，把数据翻译成生活化的处境；若给出【天将类象】，把每传乘将的主事类象一并译进该层处境（如初乘朱雀→事情起于文书消息口舌）；禁止引用任何未注入的内容；');
+    L.push('【类神对照】只有在给出【类神事实】或【类神三传】时才写此节，把类神盘面与课体三传对照讲——类神阳面呈现的是表象，其阴神与乘将才是实情（口诀「阳见其象，情归于阴」）；两套三传指向一致时明确说「表里一致」，不一致时点出差异在哪；未给出类神时跳过此节（乘将类象已在逐层拆解讲过，禁止换标题重讲一遍）；');
+    L.push('【毕法落盘】若给出【毕法提示】，逐条展开：先一两句白话讲该条文的传统含义，再落到这张盘具体指什么处境；未给出时跳过此节、不写标题也不写空段；');
+  }else{
+    L.push('【盘面依据】写 3 条，每条都必须引用所给数据块（盘面事实、类神事实、类神三传、毕法提示、引擎判定）里给出的原数据（三传、乘将、空亡、生克、条文、判定依据），把数据翻译成生活化的处境；禁止引用任何未注入的内容；');
+  }
+  L.push('【应期与建议】若给出应期窗口则照转，并用一句白话解释为什么是这个节奏；没有则写「本盘不指日期」并照转原因。最后给'+(deep?'2-3 条':'一条')+'可执行的日常行动建议（不涉及健康、投资、婚姻的具体决策）；');
+  L.push('【名词小课堂】挑 '+(deep?'3-4':'2-3')+' 个本盘实际用到的术语（天将、生克、神煞、课体等），每个一两句白话解释它在这张盘里扮演什么角色；');
   L.push('2. 术语纪律：任何六壬术语第一次出现时，紧跟括号里的一句白话解释（例：初传（事情的起点））。禁止堆砌术语不做解释。');
   L.push('3. 结论纪律：吉凶结论只能来自【引擎判定】，照转、不改判、不加重不减轻；引擎没给的结论一律不得自行得出。盘面其余部分只讲象意与机制，不得断言吉凶成败、禁用「必成/大凶/已成定局」等自行结论；只讲象意与机制，不下判断。');
   L.push('4. 严禁编造盘面里没有的信息；不涉及健康、投资、婚姻决策的具体建议。');
   L.push('5. 语言风格（重要）：像一个干活利索的朋友当面讲解——先给结论再说依据，说话直接，不绕弯子。短句为主，大白话，比喻可以有但要贴生活（下棋、做饭、赶车这类），不许文艺腔、不许文言腔。禁止客套话和填充话：「希望对你有帮助」「综上所述」「值得注意的是」「让我们一起来看看」这类一律不许出现。不许空泛罗列盘面要素凑字数，每句话都得有信息量。语气随性但不敷衍：该说难就直说有阻力，别铺垫半天才敢下结论。');
   L.push('6. 盘面事实若给出【类神事实】，解读须贴合所问之事展开（如问财运就往钱的方向打比方）；禁止自行另取类神——只用给出的类神支。');
-  L.push('7. 盘面事实若给出【毕法提示】，在「盘面依据」或「名词小课堂」里顺带用一两句白话点出该条文的传统含义即可，不必单开一节；未给出时不要主动引用毕法。');
+  L.push('7. 盘面事实若给出【毕法提示】，在'+(deep?'「毕法落盘」':'「盘面依据」或「名词小课堂」')+'里顺带用一两句白话点出该条文的传统含义即可，不必单开一节；未给出时不要主动引用毕法。');
   L.push('');
   L.push('【盘面事实】');
   L.push('四柱：'+STEM[r.ysb.stem]+BRAN[r.ysb.branch]+'年 '+STEM[r.msb.stem]+BRAN[r.msb.branch]+'月 '
@@ -3942,6 +4134,10 @@ function aiBuildPrompt(r,q,qtOverride){
   function jg(b){return (r.generals[b]&&r.generals[b].jiang)||'';}
   L.push('三传：初传'+BRAN[r.chu]+(jg(r.chu)?('（'+jg(r.chu)+'）'):'')+' → 中传'+BRAN[r.zhang]
         +(jg(r.zhang)?('（'+jg(r.zhang)+'）'):'')+' → 末传'+BRAN[r.mo]+(jg(r.mo)?('（'+jg(r.mo)+'）'):''));
+  // 2026-12-01 天将类象兜底：无显式类神时，类神对照节以三传乘将主事类象展开。
+  var scB=[r.chu,r.zhang,r.mo],scN=['初传','中传','末传'],tjx=[];
+  for(var tji=0;tji<3;tji++){var tg=jg(scB[tji]);if(tg&&TIANJIANG_XIANG[tg])tjx.push(scN[tji]+'乘'+tg+'（主：'+TIANJIANG_XIANG[tg]+'）');}
+  if(tjx.length) L.push('【天将类象】（三传乘将的主事类象；天将本身承担类神职能，无【类神事实】时在「类神对照」节以此展开。只许照转此象意，不许另行发挥）：'+tjx.join('；'));
   L.push('干上神：'+BRAN[r.lessons[0].u]+'（'+jg(r.lessons[0].u)+'）；支上神：'+BRAN[r.lessons[2].u]+'（'+jg(r.lessons[2].u)+'）');
   var kt=keti(r);
   if(kt.length){
@@ -4041,52 +4237,83 @@ function aiBuildPrompt(r,q,qtOverride){
   return L.join('\n');
 }
 
-document.getElementById('btnAI').addEventListener('click',function(){
+// 2026-12-01 版本分轨：runAI(false)=基础版（免费额度专用），runAI(true)=高级版（只扣兑换包）
+function runAI(deep){
   var r=window._lastR;
   if(!r){alert('请先起课');return;}
   if(!AI_PROXY){alert('AI 解读通道筹备中，敬请期待');return;}
-  var qq=aiQuota();
-  if(qq.left<=0){alert('今日免费解读次数已用完（每天 '+AI_FREE_PER_DAY+' 次），明天再来');return;}
+
+  var qq=aiQuota(),pl=paidLeft();
+  // 2026-12-01 转化钩子：每设备免费体验高级版 1 次。有包照旧扣包；无包且未试用→放行体验；
+  // 无包且已试用→弹兑换层（购买入口出现在最痛的时刻）
+  var trial=deep&&pl<=0&&!deepTrialUsed();
+  if(deep){
+    if(pl<=0&&!trial){
+      doRedeem();
+      var _m=document.getElementById('redeemMsg');
+      if(_m) _m.textContent='高级解读需要次数包：20 次 · 9.9 元 · 60 天有效，激活后即可使用（基础解读每天免费 1 次不受影响；本设备的免费体验已用过）。';
+      return;
+    }
+  }else if(qq.left<=0){
+    alert(pl>0
+      ?'今日免费解读次数已用完（每天 '+AI_FREE_PER_DAY+' 次）。点「高级解读」可用次数包来一次深度版，或明天再来。'
+      :'今日免费解读次数已用完（每天 '+AI_FREE_PER_DAY+' 次）。点「兑换码」激活次数包（20 次 · 60 天有效）解锁高级解读，或明天再来。');
+    return;
+  }
   var q=document.getElementById('iq').value;
   // 事类以「当下」为准：起课后才点的事类按钮、或问题框里的关键词，都生效
-  var prompt=aiBuildPrompt(r,q,_qtPick?qtypeOf(_qtPick):undefined);
-  var btn=this,card=document.getElementById('aiCard'),out=document.getElementById('aiOut'),
+  var prompt=aiBuildPrompt(r,q,_qtPick?qtypeOf(_qtPick):undefined,deep);
+  var btn=document.getElementById(deep?'btnAIDeep':'btnAI'),
+      card=document.getElementById('aiCard'),out=document.getElementById('aiOut'),
       qt=document.getElementById('aiQuota');
   card.style.display='';
-  out.innerHTML='<p style="color:var(--dim)">正在解读盘面…</p>';
-  qt.textContent='今日剩余 '+qq.left+' 次 · '+AI_MODEL_NOTE;
+  out.innerHTML='<p style="color:var(--dim)">正在'+(deep?'深度解读盘面（高级版，约需半分钟）…':'解读盘面…')+'</p>';
+  qt.textContent=(deep
+    ?(trial?'首次体验 · 高级版免费（每设备 1 次） · '+AI_MODEL_NOTE_DEEP:'高级版 · 兑换包剩余 '+paidLeft()+' 次 · '+AI_MODEL_NOTE_DEEP)
+    :'今日免费剩余 '+qq.left+' 次 · 兑换包 '+pl+' 次 · '+AI_MODEL_NOTE);
   btn.disabled=true;
   // 2026-11-25：解读卡片常在首屏之下，点击后滚到卡片处，用户能看到「正在解读」而不是以为没反应
   setTimeout(function(){ try{ card.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){ card.scrollIntoView(); } },50);
   fetch(AI_PROXY,{
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({prompt:prompt})
+    body:JSON.stringify({prompt:prompt,deep:!!deep})
   }).then(function(res){return res.json();}).then(function(j){
     // 2026-11-25 修复：aiUseOnce 原先在检查 j.text 之前就执行——上游超时等失败场景
     // 也扣当天配额（HTTP 502 的 {"error":...} 也走本分支）。改为仅成功才扣次数。
     var txt=(j&&j.text)?String(j.text):null;
     if(txt){
-      aiUseOnce();
-      var nq=aiQuota();
-      qt.textContent='今日剩余 '+nq.left+' 次 · '+AI_MODEL_NOTE;
+      aiUseOnce(deep);
+      var nq=aiQuota(),npl=paidLeft();
+      qt.textContent=(deep
+        ?(trial?'首次体验已用完 · '+AI_MODEL_NOTE_DEEP:'高级版 · 兑换包剩余 '+paidLeft()+' 次 · '+AI_MODEL_NOTE_DEEP)
+        :'今日免费剩余 '+nq.left+' 次 · 兑换包 '+npl+' 次 · '+AI_MODEL_NOTE);
     }
     // 错误文案人话化：「上游请求失败: 上游超时」这类技术话新手看不懂
     if(!txt){
       var raw=(j&&j.error)||'未知错误';
-      txt=String(raw).indexOf('超时')>=0?'（AI 服务正忙，等了太久没响应——免费次数没扣，稍后再试一次）'
-        :'（生成失败：'+raw+'——免费次数没扣，可稍后再试）';
+      txt=String(raw).indexOf('超时')>=0?'（AI 服务正忙，等了太久没响应——次数没扣，稍后再试一次）'
+        :'（生成失败：'+raw+'——次数没扣，可稍后再试）';
     }
     // 只做转义+分段渲染，不解释 HTML —— 模型输出不信任
     var paras=txt.split(/\n+/).filter(function(x){return x.replace(/\s/g,'')!=='';});
     var h='';
     for(var pi=0;pi<paras.length;pi++) h+='<p>'+escHtml(paras[pi])+'</p>';
+    if(trial&&txt) h+='<p style="color:var(--gold2);font-size:.78rem;text-indent:0">—— 首次免费体验已用完。解锁全部 20 次高级解读（9.9 元 · 60 天有效）→ 点上方「&#8853; 兑换码」。</p>';
     h+='<p style="font-size:.72rem;color:var(--faint);text-indent:0">以上为 AI 对盘面事实的白话讲解，供学习参考；本页不作吉凶判断，AI 输出亦不代表本页立场。</p>';
     out.innerHTML=h;
   }).catch(function(e){
     out.innerHTML='<p style="color:var(--dim)">（解读失败：'+escHtml(String(e&&e.message||e))+'，可稍后再试）</p>';
   }).finally(function(){ btn.disabled=false; });
-});
+}
+document.getElementById('btnAI').addEventListener('click',function(){runAI(false);});
+(function(){
+  var bd=document.getElementById('btnAIDeep');
+  if(bd){
+    bd.style.display=AI_PROXY?'':'none';  // AI 通道未配置时与解读按钮同进退
+    bd.addEventListener('click',function(){runAI(true);});
+  }
+})();
 
 // 代理未部署时隐藏入口，避免「点了没反应」的差评
 (function(){

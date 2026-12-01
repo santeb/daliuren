@@ -1400,11 +1400,11 @@ group('28. AI 白话解读：限次/密钥零暴露/口径');
   // ② 免费限次
   ok(/var AI_FREE_PER_DAY=1;/.test(code), '每天免费 1 次（方案C）');
   ok(code.indexOf("dlr_ai") >= 0, '限次计数走 localStorage 键 dlr_ai');
-  ok(/function aiUseOnce\(\)/.test(code), '用后计数函数在位');
+  ok(/function aiUseOnce\(\w+\)/.test(code), '用后计数函数在位');
   ok(/qq\.left<=0/.test(code), '超限拦截在位');
 
   // ③ prompt 纪律：盘面事实输入 + 释象不断吉凶
-  ok(/function aiBuildPrompt\(r,q,qtOverride\)/.test(code), 'prompt 组装函数在位');
+  ok(/function aiBuildPrompt\(/.test(code), 'prompt 组装函数在位');
   ok(code.indexOf('不得断言吉凶成败') >= 0, 'prompt 明令不得断言吉凶');
   ok(code.indexOf('严禁编造盘面里没有的信息') >= 0, 'prompt 明令禁止编造');
   ok(/lk\.label\+'：'\+BRAN\[lk\.u\]/.test(code) && /BRAN\[r\.chu\]/.test(code),
@@ -1526,6 +1526,84 @@ group('28. AI 白话解读：限次/密钥零暴露/口径');
   ok(codeNoCmt28.indexOf('命运') < 0 && codeNoCmt28.indexOf('算命') < 0,
      '运行代码无「命运/算命」字样（合规红线，AI 功能不得破例）');
   ok(/b\.style\.display='none'/.test(code), '代理未部署时隐藏 AI 入口（防「点了没反应」）');
+}
+
+// ─────────────────────────────────────────────
+// 28b. 兑换码次数包（2026-12-01 MVP：9.9=20 次/60 天，微信收款场景）
+// 锁六件事：①码表只存哈希不存明文（SHA-256 单向，码表只在本地 cases/redeem/）；
+//           ②规格 20 次/60 天两常量在位；③激活态走 localStorage 键 dlr_paid；
+//           ④消耗顺序=免费优先、兑换包兜底；⑤兑换码归一化+哈希校验在位；
+//           ⑥超限文案带兑换引导（变现钩子不能丢）。
+// ─────────────────────────────────────────────
+group('28b. 兑换码次数包：哈希码表/规格/激活态/消耗顺序');
+{
+  ok(/var REDEEM_TOTAL=20, REDEEM_DAYS=60;/.test(code), '兑换包规格 20 次·60 天在位');
+  ok(/var REDEEM_HASHES=\[/.test(code), '码表以哈希数组形式在位（单向，不泄明文码）');
+  ok(code.indexOf("dlr_paid") >= 0, '激活态存 localStorage 键 dlr_paid');
+  ok(/function redeemNorm\(s\)/.test(code), '兑换码归一化函数在位');
+  ok(/function sha256Hex\(str\)/.test(code), '哈希校验函数在位');
+  ok(/function paidRec\(\)/.test(code) && /function paidLeft\(\)/.test(code),
+     '激活态读取/剩余次数函数在位');
+  ok(code.indexOf('版本分轨') >= 0, '消耗口径=版本分轨（基础只扣免费、高级只扣包，注释在位）');
+  ok(/function aiUseOnce\(deep\)/.test(code) && /if\(deep\)\{[\s\S]*?rec\.left-1/.test(code),
+     'aiUseOnce 版本分轨扣减：高级版只递减兑换包，基础版只写 dlr_ai');
+  ok(/if\(pl<=0&&!trial\)\{\s*doRedeem\(\);/.test(code), '高级版无包且试用已用：直弹兑换层（购买入口在最痛时刻）');
+  ok(code.indexOf('兑换码」激活次数包') >= 0, '基础版超限文案带兑换引导（变现钩子）');
+  ok(code.indexOf('这个码已在本机激活') >= 0, '重复激活同码有提示（不覆盖剩余次数）');
+  ok(/_btnRedeem\.style\.display=AI_PROXY\?'':'none'/.test(code),
+     'AI 通道未配置时兑换入口与解读按钮同进退');
+  ok(/function doRedeemCode\(c\)/.test(code), '核心校验抽成 doRedeemCode（可测）');
+  const fullHtml = fs.readFileSync(HTML, 'utf8'); // code 只含脚本块，HTML 层断言读全文
+  ok(fullHtml.indexOf('id="redeemMask"') >= 0 && fullHtml.indexOf('payQrSlot') >= 0,
+     '说明弹层+微信收款码容器在位（购买方式有落点）');
+  ok(/<img src="assets\/wxpay\.png"[^>]*onerror=/.test(fullHtml),
+     '收款码改 img 引用 assets/wxpay.png 且带加载失败回退（放图即生效）');
+  ok(fullHtml.indexOf('id="payQrFallback"') >= 0, '图片未放置时回退占位在位');
+  ok(fullHtml.indexOf('id="wxIdSlot"') >= 0 && /wxIdSlot[^>]*>gslspa_</.test(fullHtml),
+     '微信号已填 wxIdSlot（买家加微信的落点）');
+  ok(fullHtml.indexOf('20 次 · 9.9 元 · 60 天有效') >= 0, '弹层规格文案在位');
+}
+
+// ─────────────────────────────────────────────
+// 28c. 高级解读版本分轨（2026-12-01，方案① prompt 深化）：
+//      ①基础版=免费额度专用（每天 1 次钩子不动）；②高级版=只扣兑换包，免费额度碰不到；
+//      ③高级框架六节=逐层拆解+类神对照+毕法落盘（900-1400 字）；④结论纪律两版同源（只照转引擎判定）。
+// ─────────────────────────────────────────────
+group('28c. 高级解读：prompt 深化框架/版本分轨/购买引导');
+{
+  const fullHtml2 = fs.readFileSync(HTML, 'utf8'); // HTML 层断言（按钮在标记层，不在脚本块）
+  ok(fullHtml2.indexOf('id="btnAIDeep"') >= 0, '高级解读按钮在位');
+  ok(/function runAI\(deep\)/.test(code), '解读入口抽成 runAI(deep) 版本分支');
+  ok(/function aiBuildPrompt\(r,q,qtOverride,deep\)/.test(code), 'aiBuildPrompt 支持高级版分支');
+  ok(code.indexOf('【逐层拆解】') >= 0 && code.indexOf('【类神对照】') >= 0
+     && code.indexOf('【毕法落盘】') >= 0, '高级版深化框架三节在位（逐层拆解/类神对照/毕法落盘）');
+  ok(code.indexOf('900-1400 字') >= 0, '高级版字数上限拉高（900-1400 字）');
+  ok(code.indexOf('阳见其象，情归于阴') >= 0, '类神对照节带壬归口诀（表里取象）');
+  ok(code.indexOf('var TIANJIANG_XIANG=') >= 0 && code.indexOf('【天将类象】') >= 0
+     && code.indexOf('主事类象一并译进该层处境') >= 0, '天将类象并入逐层拆解（字典+注入块+逐层译象，未选事类也有料）');
+  ok(code.indexOf('禁止换标题重讲一遍') >= 0 && code.indexOf('禁止自创节名、禁止在结尾另加总结节') >= 0
+     && code.indexOf('同一句话或同一层意思不得在两个节里重复出现') >= 0, '节名封闭+跨节去重（防自创【结论】节与复读）');
+  ok(code.indexOf('deep:!!deep') >= 0 && code.indexOf('AI_MODEL_NOTE_DEEP') >= 0,
+     '高级版请求带 deep 标志+独立模型注记（SCF 分流依据）');
+  var _scf=require('fs').readFileSync(__dirname+'/scf/index.js','utf8');
+  ok(_scf.indexOf('GLM_MODEL_DEEP') >= 0 && _scf.indexOf('deep ? 8192 : 2048') >= 0
+     && _scf.indexOf('callGlm(key, prompt, deep)') >= 0, 'SCF 双模型分流在位（deep→GLM_MODEL_DEEP，max_tokens 分档 8192 防思考挤占截断）');
+  ok(_scf.indexOf('callGlmOnce') >= 0 && /attempt < 3 && e && \/上游 429\//.test(_scf)
+     && _scf.indexOf('5000') >= 0 && _scf.indexOf('10000') >= 0 && _scf.indexOf('20000') >= 0,
+     'SCF 429 退避重试在位（四跳 5s/10s/20s，只重试限流）');
+  ok(code.indexOf('dlr_deep_trial_v1') >= 0 && code.indexOf('deepTrialUsed') >= 0
+     && code.indexOf('首次体验 · 高级版免费') >= 0 && code.indexOf('首次免费体验已用完') >= 0
+     && code.indexOf('免费体验已用过') >= 0, '高级版每设备免费体验 1 次（试用放行+成功后标记+用完弹兑换层+CTA）');
+  var _fullHtml=fs.readFileSync(HTML,'utf8');   // 示例块在 HTML body 里，code 只含 script 段，查全文
+  ok(_fullHtml.indexOf('先看示例 · 高级解读长这样') >= 0 && _fullHtml.indexOf('真实盘例，已脱敏') >= 0
+     && _fullHtml.indexOf('三传互克众人欺') >= 0, '兑换弹层含静态示例解读（零额度消耗的转化钩子）');
+  ok(/aiUseOnce\(deep\)/.test(code) && code.indexOf("runAI(false)") >= 0 && code.indexOf("runAI(true)") >= 0,
+     '双按钮分别走基础/高级扣减轨');
+  ok(code.indexOf('高级解读需要次数包') >= 0, '高级版无包时兑换层带引导文案');
+  ok(code.indexOf('高级版 · 兑换包剩余') >= 0, '高级版额度显示口径（只看兑换包）');
+  ok(code.indexOf('可用次数包来一次深度版') >= 0, '基础版超限且有包时引导去高级版（二次转化钩子）');
+  ok(code.indexOf('深度解读盘面（高级版') >= 0, '高级版加载文案标明版本');
+  ok(code.indexOf('结论纪律') >= 0, '结论纪律注释在位（两版同源，只照转引擎判定）');
 }
 
 // ─────────────────────────────────────────────
