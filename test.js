@@ -1599,7 +1599,7 @@ group('28c. 高级解读：prompt 深化框架/版本分轨/购买引导');
      && _fullHtml.indexOf('三传互克众人欺') >= 0, '兑换弹层含静态示例解读（零额度消耗的转化钩子）');
   ok(/aiUseOnce\(deep\)/.test(code) && code.indexOf("runAI(false)") >= 0 && code.indexOf("runAI(true)") >= 0,
      '双按钮分别走基础/高级扣减轨');
-  ok(code.indexOf('高级解读需要次数包') >= 0, '高级版无包时兑换层带引导文案');
+  ok(code.indexOf('高级解读单次 ¥2、次数包') >= 0 && code.indexOf('省 75%') >= 0, '高级版无包时兑换层带引导文案（含 ¥2 单次锚与省 75%）');
   ok(code.indexOf('高级版 · 兑换包剩余') >= 0, '高级版额度显示口径（只看兑换包）');
   ok(code.indexOf('可用次数包来一次深度版') >= 0, '基础版超限且有包时引导去高级版（二次转化钩子）');
   ok(code.indexOf('深度解读盘面（高级版') >= 0, '高级版加载文案标明版本');
