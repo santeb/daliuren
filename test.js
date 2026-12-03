@@ -1538,7 +1538,12 @@ group('28. AI 白话解读：限次/密钥零暴露/口径');
 group('28b. 兑换码次数包：哈希码表/规格/激活态/消耗顺序');
 {
   ok(/var REDEEM_TOTAL=20, REDEEM_DAYS=60;/.test(code), '兑换包规格 20 次·60 天在位');
+  ok(/var REDEEM_TOTAL_1=1;/.test(code), '单次码规格 1 次在位（¥1 破冰价）');
   ok(/var REDEEM_HASHES=\[/.test(code), '码表以哈希数组形式在位（单向，不泄明文码）');
+  ok(/var REDEEM_HASHES_1=\[/.test(code), '单次码哈希表在位（双规格码表）');
+  ok(code.indexOf('var n=i20>=0?REDEEM_TOTAL:REDEEM_TOTAL_1;') >= 0
+     && code.indexOf('REDEEM_HASHES_1.indexOf(h)') >= 0,
+     'doRedeemCode 双规格查表：20 次码/1 次码各给各的次数');
   ok(code.indexOf("dlr_paid") >= 0, '激活态存 localStorage 键 dlr_paid');
   ok(/function redeemNorm\(s\)/.test(code), '兑换码归一化函数在位');
   ok(/function sha256Hex\(str\)/.test(code), '哈希校验函数在位');

@@ -381,7 +381,7 @@ select.ipt option{background:var(--bg)}
         <div style="font-size:.75rem;color:var(--dim);line-height:1.8;text-align:left">
           <b style="color:var(--text)">获取方式（三步）：</b><br>
           ① 添加微信：<span id="wxIdSlot" style="color:var(--gold2)">gslspa_</span><br>
-          ② 微信转账 <b style="color:var(--text)">9.9 元</b>，备注「六壬」<br>
+          ② 微信转账：<b style="color:var(--text)">1 元</b>（单次体验）或 <b style="color:var(--text)">9.9 元</b>（20 次次数包），备注「六壬」<br>
           ③ 等待发码（一般几分钟内），拿码回本页输入激活<br>
           <span style="color:var(--faint);font-size:.7rem">仅微信收款；兑换码一经发出不退换</span>
         </div>
@@ -3873,11 +3873,13 @@ function aiUseOnce(deep){
 // 纪律：
 // ① 码表只存哈希（SHA-256），明文码表只在本地 cases/redeem/（该目录从不进仓库）；
 //    生成/换批次跑 tools/gen_codes.js，把打印出的 REDEEM_HASHES 数组粘贴到下面替换；
-// ② 口径=「高级解读次数包」20 次 · 60 天有效（自激活日起），合规话术同 AI 解读（学习参考，不断吉凶）；
+// ② 口径=双规格（2026-12-03）：次数包 20 次 · 9.9 元 / 单次码 1 次 · 1 元，均 60 天有效（自激活日起），
+//    合规话术同 AI 解读（学习参考，不断吉凶）；
 // ③ 消耗分轨（2026-12-01）：基础版只扣免费额度，高级版只扣兑换包；仅解读成功才扣（与免费口径一致）；
 // ④ MVP 校验在前端（localStorage 键 dlr_paid 记激活态），同码多设备共用为已知限制，
 //    二期升级：SCF 侧校验+首用绑定设备。
 var REDEEM_TOTAL=20, REDEEM_DAYS=60;
+var REDEEM_TOTAL_1=1; // 单次码规格（¥1 破冰价，2026-12-03）
 var REDEEM_HASHES=[  // 由 tools/gen_codes.js 生成，粘贴替换。正式批次 first（2026-12-01，20 张），
   // 明文码表在本地 cases/redeem/first-20261201.json（从不进仓库）；卖完生成下一批再替换
   'ffe6e535e849edaadc13df5017a54118eedef981a966aa4417eee9d6c7300453',
@@ -3900,6 +3902,39 @@ var REDEEM_HASHES=[  // 由 tools/gen_codes.js 生成，粘贴替换。正式批
   '466abe261519a8a20e9f31caa072a24aa5bd58b8049345240981f24490fa647d',
   'ab2a795bd15008853c18a91004537275f762140681cdb1a2ed4c81ecbc49610b',
   'e8a1f32eae087dbfd505e4f920109479ecdb02a1816e1b754605a2ba3a55639b',
+];
+var REDEEM_HASHES_1=[  // 单次码哈希表：由 gen_codes.js 第三参=1 生成，粘贴替换。批次 singles（2026-12-03，30 张），
+  // 明文码表在本地 cases/redeem/singles-20261203.json（从不进仓库）
+  'd88c119c794fff8485f50426ca89ba1de594d15f056476feb657c976265cbe41',
+  'd61bebec4bd537389f1b0df0e134b5a8a2ef1718df81f196543d9a516abcd909',
+  '819e585682ea00d07befe6d648e9a9ab66b148a280d23f83e5648b08f3b00bf2',
+  '4433aef64da4eed1c5bebadab4e27a9cc8b55316ee471fd6642f4cbafe266d29',
+  'c7d4b98561592ced597f7644107d8fccaaf55d6ac24674a5274a0b04f1573801',
+  'df851dad8aab1390b1503b936da6322dc68dd36b3773e7ef5252a7fe57a2d780',
+  'fa089330b1733322fcf984ea23ab4ee583ef079c69099c008ad2b577efd289f1',
+  'ffc9614fd494f9d24f3e77496c2d48257d00026713b0eeb9af2cfd9d5895e086',
+  'a74c814ff2210263da821d5dec8ff363fb843f87d889c4d23dde43f205e1d046',
+  '61b9ab4748197cc9044a3da5f617862f71a8154a691669a347b6443552b00334',
+  'ec23c319660bdc37459dd15f3f6985ddb9a1a68c60110b4166906c3b6c1812b8',
+  'a944da5bdb5a010a29a161690411a206876c8556cf842d59c3dcbb4d10af1500',
+  '191a13fd7bb4296d4a0b1e639636d1bcbcdf07cc9ea80c284cb64c85650863e5',
+  '1897c9a055b51f3b8349fa6c31a9154e4f935b019d350cf88652fab2830226a7',
+  'e6cb12d86844ec8ff64fdc245fdac9fa2b9858f58bc1e1ba2f4e5128ad0454df',
+  '454758e01d27fdf1324d86cf78f87682a4c28c31f3dde159d5013d31205dba8e',
+  '63c8ee6cec7ae13a925284ddcb609d0b8db7400153d82f8a60d6b90e973fec36',
+  '82d2dcf606b6c509a5cefaeee2934870733c4c2dbaeba893b877d4c8e93bef08',
+  'a4c74c81f8c6fc7a7fc898e8ff4b08f4b09ff47bff4f518eb64dab73884792df',
+  '543dc2ede54d430ecc30acf3bfeeb1c4c7d0fa038b43bab2e591eb33bc831b38',
+  'bbd03a9ee14e5b5fe5d27a70c4e93245553c0e6488404d87f2d5855f5dcef9e3',
+  '507a3dafad8b00a8399ae7e4f0d92610f5aca2d57b50d34fbbd237f977218575',
+  '72d26f87fe6c1dcb84bc4cc6df0d148f4f698e2a07d06176ec9447feb99c0cf2',
+  'eef4ca071d2a94decd50ec23ea673b86bc529da6b5c9b36b1cb5e99b6b16ac70',
+  '27628ce99dba4a46734f15c9efc0c19a87d886de104f36608ce2f8c1fd75eb81',
+  'bbf558bf7b8e478c186901a64b9dcaf830953f6e3046eed2d48a619fb4305e7c',
+  '05ac01087123b777a90bef5bc6f5f8cbce9a508c0ea106877655663f3ded7861',
+  '394408be8bf7bcb5e401b9cd9512cd61742503d8af188fe705e1eae8e39d5240',
+  '42932f1b23f64c567149fdeb3e7ae711c29b9dacc780a255f06f3c11f30899d6',
+  'bdb6574cce09de1f0e259c3ea05c201a5798b2588dbb411a5c916dba8aa67312',
 ];
 function redeemNorm(s){return String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');}
 function sha256Hex(str){ // SubtleCrypto：需 https 或 localhost 环境（GitHub Pages/本地服务器均满足）
@@ -3929,10 +3964,12 @@ function doRedeemCode(c){ // 核心校验：返回 Promise<{ok,msg}>；校验在
   if(cur&&redeemNorm(cur.c)===c)
     return Promise.resolve({ok:false,msg:'这个码已在本机激活，剩余 '+cur.left+' 次，无需重复激活'});
   return sha256Hex(c).then(function(h){
-    if(REDEEM_HASHES.indexOf(h)<0) return {ok:false,msg:'兑换码无效，请核对后重试'};
-    localStorage.setItem('dlr_paid',JSON.stringify({c:c,a:Date.now(),left:REDEEM_TOTAL}));
+    var i20=REDEEM_HASHES.indexOf(h), i1=REDEEM_HASHES_1.indexOf(h);
+    if(i20<0&&i1<0) return {ok:false,msg:'兑换码无效，请核对后重试'};
+    var n=i20>=0?REDEEM_TOTAL:REDEEM_TOTAL_1; // 双规格：次数包码 20 次 / 单次码 1 次
+    localStorage.setItem('dlr_paid',JSON.stringify({c:c,a:Date.now(),left:n}));
     var d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    return {ok:true,msg:'激活成功！+20 次高级解读（'+ds+' 起算，60 天内有效）。基础解读每天免费 1 次不受影响。'};
+    return {ok:true,msg:'激活成功！+'+n+' 次高级解读（'+ds+' 起算，'+REDEEM_DAYS+' 天内有效）。基础解读每天免费 1 次不受影响。'};
   });
 }
 function doRedeem(){ // 打开说明弹层（购买方式+兑换框）
