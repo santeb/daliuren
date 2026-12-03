@@ -353,12 +353,12 @@ select.ipt option{background:var(--bg)}
     <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;max-width:420px;width:100%;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.6)">
       <div style="font-family:'Ma Shan Zheng',cursive;font-size:1.3rem;color:var(--gold2);letter-spacing:.12em;margin-bottom:8px">&#10022; 高级解读次数包</div>
       <div style="font-size:.8rem;color:var(--text);line-height:1.9;margin-bottom:14px">
-        单次体验价 <b style="color:var(--text)">&#165;2</b>（每设备首次免费体验 1 次）<br>
-        <b style="color:var(--gold2)">次数包 20 次 · 9.9 元 · 60 天有效</b>（合 &#165;0.5/次，比单次省 75%，自激活日起算）<br>
+        单次体验价 <b style="color:var(--text)">&#165;1</b>（每设备首次免费体验 1 次）<br>
+        <b style="color:var(--gold2)">次数包 20 次 · 9.9 元 · 60 天有效</b>（合 &#165;0.5/次，比单次省 50%，自激活日起算）<br>
         次数包用于「高级解读」（逐层拆解+类神对照+毕法落盘），1 次扣 1 次；<br>
         基础解读每天免费 1 次照常保留，不受影响。<br>
         解读只讲盘面象意，供学习参考，不作吉凶判断。<br>
-        <span style="color:var(--gold2)">没用过高级解读（单次 &#165;2）？关闭本弹层后点「&#10022; 高级解读」，首次免费体验 1 次。</span>
+        <span style="color:var(--gold2)">没用过高级解读（单次 &#165;1）？关闭本弹层后点「&#10022; 高级解读」，首次免费体验 1 次。</span>
       </div>
       <!-- 2026-12-01 转化钩子②：真实盘例脱敏静态样例，零额度消耗，买家决策瞬间看得见货 -->
       <details style="margin-bottom:14px;border:1px solid var(--border);border-radius:8px;padding:10px 12px">
@@ -4266,7 +4266,7 @@ function runAI(deep){
     if(pl<=0&&!trial){
       doRedeem();
       var _m=document.getElementById('redeemMsg');
-      if(_m) _m.textContent='高级解读单次 ¥2、次数包 20 次 · 9.9 元 · 60 天有效（合 ¥0.5/次，省 75%），激活后即可使用（基础解读每天免费 1 次不受影响；本设备的免费体验已用过）。';
+      if(_m) _m.textContent='高级解读单次 ¥1、次数包 20 次 · 9.9 元 · 60 天有效（合 ¥0.5/次，省 50%），激活后即可使用（基础解读每天免费 1 次不受影响；本设备的免费体验已用过）。';
       return;
     }
   }else if(qq.left<=0){
@@ -4314,7 +4314,7 @@ function runAI(deep){
     var paras=txt.split(/\n+/).filter(function(x){return x.replace(/\s/g,'')!=='';});
     var h='';
     for(var pi=0;pi<paras.length;pi++) h+='<p>'+escHtml(paras[pi])+'</p>';
-    if(trial&&txt) h+='<p style="color:var(--gold2);font-size:.78rem;text-indent:0">—— 首次免费体验已用完。再来一次单次价 ¥2；次数包 20 次 · 9.9 元 · 60 天有效（合 ¥0.5/次，省 75%）→ 点上方「&#8853; 兑换码」。</p>';
+    if(trial&&txt) h+='<p style="color:var(--gold2);font-size:.78rem;text-indent:0">—— 首次免费体验已用完。再来一次单次价 ¥1；次数包 20 次 · 9.9 元 · 60 天有效（合 ¥0.5/次，省 50%）→ 点上方「&#8853; 兑换码」。</p>';
     h+='<p style="font-size:.72rem;color:var(--faint);text-indent:0">以上为 AI 对盘面事实的白话讲解，供学习参考；本页不作吉凶判断，AI 输出亦不代表本页立场。</p>';
     out.innerHTML=h;
   }).catch(function(e){
