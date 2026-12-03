@@ -1547,6 +1547,11 @@ group('28b. 兑换码次数包：哈希码表/规格/激活态/消耗顺序');
      && code.indexOf('REDEEM_HASHES_1.indexOf(h)') >= 0
      && code.indexOf('REDEEM_HASHES_5.indexOf(h)') >= 0,
      'doRedeemCode 三规格查表：20 次/5 次/1 次码各给各的次数');
+  const htmlFull28 = fs.readFileSync(HTML, 'utf8'); // 弹层文案在 body 里，不在最长 script 块，须查全文
+  ok(htmlFull28.indexOf('ifdian.net/a/daliuren') >= 0,
+     '弹层收款入口：爱发电首选链接在位（https://ifdian.net/a/daliuren）');
+  ok(htmlFull28.indexOf('微信转账兜底') >= 0 && htmlFull28.indexOf('gslspa_') >= 0,
+     '弹层收款入口：微信转账兜底 + 微信号在位');
   ok(code.indexOf("dlr_paid") >= 0, '激活态存 localStorage 键 dlr_paid');
   ok(/function redeemNorm\(s\)/.test(code), '兑换码归一化函数在位');
   ok(/function sha256Hex\(str\)/.test(code), '哈希校验函数在位');
