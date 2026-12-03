@@ -3652,7 +3652,7 @@ var CITIES=[['北京',116.41],['上海',121.47],['天津',117.20],['重庆',106.
 
 function fillCities(){
   var sel=document.getElementById('icity');
-  if(!sel||!sel.innerHTML) return;
+  if(!sel) return;
   var html='<option value="">自定义经度</option>';
   for(var i=0;i<CITIES.length;i++){
     html+='<option value="'+CITIES[i][1]+'"'+(CITIES[i][0]==='北京'?' selected':'')+'>'+CITIES[i][0]+'</option>';

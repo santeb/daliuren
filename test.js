@@ -1705,6 +1705,12 @@ group('29. 引流三件套：OG 卡片 / 课例历史 / PWA');
   ok(/skipWaiting/.test(sw) && /clients\.claim/.test(sw), 'SW 升级即时接管');
   ok(/serviceWorker' in navigator/.test(pg) && /register\('sw\.js'\)/.test(pg),
      'SW 注册脚本带守卫且用相对路径');
+
+  // ④ 地点下拉框：fillCities 不得被短路条件挡住（曾因 !sel.innerHTML 写反导致下拉永远为空）
+  ok(/function fillCities\(\)/.test(code) && /fillCities\(\);/.test(code),
+     'fillCities 定义且在真太阳时控件区被调用');
+  ok(!/!sel\.innerHTML/.test(code) && /自定义经度/.test(code) && /id="icity"/.test(pg),
+     '地点下拉框填充逻辑无短路条件、默认项「自定义经度」在位');
 }
 
 
