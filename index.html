@@ -381,7 +381,7 @@ select.ipt option{background:var(--bg)}
         <div style="font-size:.75rem;color:var(--dim);line-height:1.8;text-align:left">
           <b style="color:var(--text)">获取方式（三步）：</b><br>
           ① 添加微信：<span id="wxIdSlot" style="color:var(--gold2)">gslspa_</span><br>
-          ② 微信转账：<b style="color:var(--text)">1 元</b>（单次体验）或 <b style="color:var(--text)">9.9 元</b>（20 次次数包），备注「六壬」<br>
+          ② 微信转账：<b style="color:var(--text)">1 元</b>（单次体验）、<b style="color:var(--text)">5 元</b>（5 次装）或 <b style="color:var(--text)">9.9 元</b>（20 次次数包），备注「六壬」<br>
           ③ 等待发码（一般几分钟内），拿码回本页输入激活<br>
           <span style="color:var(--faint);font-size:.7rem">仅微信收款；兑换码一经发出不退换</span>
         </div>
@@ -3873,13 +3873,14 @@ function aiUseOnce(deep){
 // 纪律：
 // ① 码表只存哈希（SHA-256），明文码表只在本地 cases/redeem/（该目录从不进仓库）；
 //    生成/换批次跑 tools/gen_codes.js，把打印出的 REDEEM_HASHES 数组粘贴到下面替换；
-// ② 口径=双规格（2026-12-03）：次数包 20 次 · 9.9 元 / 单次码 1 次 · 1 元，均 60 天有效（自激活日起），
+// ② 口径=三规格（2026-12-03）：次数包 20 次 · 9.9 元 / 5 次装 5 元 / 单次码 1 次 · 1 元，均 60 天有效（自激活日起），
 //    合规话术同 AI 解读（学习参考，不断吉凶）；
 // ③ 消耗分轨（2026-12-01）：基础版只扣免费额度，高级版只扣兑换包；仅解读成功才扣（与免费口径一致）；
 // ④ MVP 校验在前端（localStorage 键 dlr_paid 记激活态），同码多设备共用为已知限制，
 //    二期升级：SCF 侧校验+首用绑定设备。
 var REDEEM_TOTAL=20, REDEEM_DAYS=60;
 var REDEEM_TOTAL_1=1; // 单次码规格（¥1 破冰价，2026-12-03）
+var REDEEM_TOTAL_5=5; // 5 次装码规格（¥5，爱发电最低定价档，2026-12-03）
 var REDEEM_HASHES=[  // 由 tools/gen_codes.js 生成，粘贴替换。正式批次 first（2026-12-01，20 张），
   // 明文码表在本地 cases/redeem/first-20261201.json（从不进仓库）；卖完生成下一批再替换
   'ffe6e535e849edaadc13df5017a54118eedef981a966aa4417eee9d6c7300453',
@@ -3936,6 +3937,39 @@ var REDEEM_HASHES_1=[  // 单次码哈希表：由 gen_codes.js 第三参=1 生�
   '42932f1b23f64c567149fdeb3e7ae711c29b9dacc780a255f06f3c11f30899d6',
   'bdb6574cce09de1f0e259c3ea05c201a5798b2588dbb411a5c916dba8aa67312',
 ];
+var REDEEM_HASHES_5=[  // 5 次装码哈希表：gen_codes.js 第三参=5 生成。批次 fives（2026-12-03，30 张），
+  // 明文码表在本地 cases/redeem/fives-20261203.json（从不进仓库）
+  '8442809a988b862c0729a89b72982151bd327f505edf14108886cfab387cb3cb',
+  'a354f72df00a6ba37181427adf48b6973cec9156bbc617a21f44cf6af0ca45f5',
+  'd774884b662a831380c3f10c3cbf7047eff86dc3b0b490b15514d42d096cf602',
+  '091964a1447e66566fe0ddbe8ff29229d9b5d0ec1ae3034a9cd4afcdac48db42',
+  'ec46fc0aae6eeeddfd469bc5cf35bfd23db7fbb60d99dacb0779e19fe0477035',
+  'ffe98592a784648e2ceb28877858aa54404ac304b556c05175948eb195ebf00e',
+  '5e24e6b447c9e2166c33431dd67b4f990f3f74e0d5ee14a13537b9df4a9d92c3',
+  '148129b2ccce70f10e76fec192db063d7e21cf112bb090cfafc2c931bdadf8a6',
+  'b50c26314e6174c37ebff372b169ad5b70a6dadb8bf53a3dd17e5b9df21c5287',
+  '1656e927d8779fa9160aeac8f8fc4a22fb246a4ee486fa3c66f31969992dc00f',
+  'a39bf55c716d5619d703ffddcb42e87c75b326f6007dabb63503adfd69722500',
+  '8ce035811fc1006a814371cdd13eb48eb03a5f745817e35f51c2c9ffa57b1369',
+  'ccbd2acda5dfa20f37ebda5962ff4e9099e93dca4f39048e3ecf2190619f244d',
+  'a6972c0d49ba409af946c0a84f0f11ce78ef9836fd599940a9e517ad62a9c7d9',
+  '3f9a0ff34aff8c07caf3216ed0221d0cfa60802f4a7faa2b1eec4e11d96f9350',
+  '51f6d29fbb416428798004954760a4838743ac450fd167a9616800ce11e6db45',
+  '9833e526d9e576cc83eed1680c3e47753fbcc6ee5fe2699649d42cd826219be8',
+  '31d0e6699f1f5c901e6d96ae546580358f102608246833cc2d7c3c55796f5413',
+  '68520ad2469ac7cc54c8c7c21f2e4610f12deed990f533aa603ba512f2c40361',
+  '6f0acfbf8dec8a4929287d9f46b3a297d9ae6b869cdccd97c8fed9d2bc553523',
+  '86a2b18a0a0e7bb0c6c159209135cdda6d096e9175e9c98be94ae4efd9320837',
+  'c8bc1a014ca5318e833357aea59629d41ff144db5b11cb4121fac5452be6b3b5',
+  'ce9ce3fc0216c3f91775dd77cbd3d7734bb2e7520b076bbb384911124c83cb26',
+  '8f700f0351f90eee45e6694aad6b54d3614f33964a9917490b04e8e4534c9980',
+  '41b8a59563439cf0fd53436f1cf965fdefd1e7d02a246a925fac1296370ddeb4',
+  '3e90b7c93bc86ef343f7a21c0480d09716ec4929b22df608df65ececf530a645',
+  'c454a78981c9dc87c63daeb490b69f0eeca831000812bc7c83790468531612fa',
+  '9e4ea3971bdc36ff1b2a5d5162448e6a72464e9152ef19d6659e44045a5dfa33',
+  'c9a2fa68d0715686e30358b68c2311e863fa56a69855c0152d6c944a62ede29c',
+  '40a854b541ca47395aa754db1d935adae5ea25e1154614687d4775c430bdc804',
+];
 function redeemNorm(s){return String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'');}
 function sha256Hex(str){ // SubtleCrypto：需 https 或 localhost 环境（GitHub Pages/本地服务器均满足）
   return crypto.subtle.digest('SHA-256',new TextEncoder().encode(str)).then(function(buf){
@@ -3964,9 +3998,9 @@ function doRedeemCode(c){ // 核心校验：返回 Promise<{ok,msg}>；校验在
   if(cur&&redeemNorm(cur.c)===c)
     return Promise.resolve({ok:false,msg:'这个码已在本机激活，剩余 '+cur.left+' 次，无需重复激活'});
   return sha256Hex(c).then(function(h){
-    var i20=REDEEM_HASHES.indexOf(h), i1=REDEEM_HASHES_1.indexOf(h);
-    if(i20<0&&i1<0) return {ok:false,msg:'兑换码无效，请核对后重试'};
-    var n=i20>=0?REDEEM_TOTAL:REDEEM_TOTAL_1; // 双规格：次数包码 20 次 / 单次码 1 次
+    var i20=REDEEM_HASHES.indexOf(h), i5=REDEEM_HASHES_5.indexOf(h), i1=REDEEM_HASHES_1.indexOf(h);
+    if(i20<0&&i5<0&&i1<0) return {ok:false,msg:'兑换码无效，请核对后重试'};
+    var n=i20>=0?REDEEM_TOTAL:(i5>=0?REDEEM_TOTAL_5:REDEEM_TOTAL_1); // 三规格：20 次/5 次/1 次
     localStorage.setItem('dlr_paid',JSON.stringify({c:c,a:Date.now(),left:n}));
     var d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     return {ok:true,msg:'激活成功！+'+n+' 次高级解读（'+ds+' 起算，'+REDEEM_DAYS+' 天内有效）。基础解读每天免费 1 次不受影响。'};

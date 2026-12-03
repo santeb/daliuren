@@ -1,10 +1,12 @@
-// 大六壬 AI 解读兑换码生成器（2026-12-01 MVP；2026-12-03 加单次规格）
+// 大六壬 AI 解读兑换码生成器（2026-12-01 MVP；2026-12-03 规格参数化 1/5/20 次）
 // ─────────────────────────────────────────────
-// 用法：  node tools/gen_codes.js [数量] [批次名] [规格]
-//   规格=1 → 生成「单次码」（1 次 · ¥1），打印 REDEEM_HASHES_1 数组
-//   缺省  → 生成「次数包码」（20 次 · ¥9.9），打印 REDEEM_HASHES 数组
+// 用法：  node tools/gen_codes.js [数量] [批次名] [次数]
+//   次数=1 → 单次码（¥1），打印 REDEEM_HASHES_1 数组
+//   次数=5 → 5 次装码（¥5，爱发电最低定价档），打印 REDEEM_HASHES_5 数组
+//   缺省  → 次数包码（20 次 · ¥9.9），打印 REDEEM_HASHES 数组
 // 示例：  node tools/gen_codes.js 20 first        （20 次/9.9 元批次）
 //         node tools/gen_codes.js 30 singles 1    （单次/1 元批次）
+//         node tools/gen_codes.js 30 fives 5      （5 次装/5 元批次）
 // 输出：
 //   ① cases/redeem/<批次名>-<日期>.json —— 完整码表（含批次/规格/生成时间/明文码）
 //      cases/ 整目录从不进仓库，码表只留本地（微信发货时从这里取码）
@@ -19,7 +21,9 @@ const path = require('path');
 
 const COUNT = parseInt(process.argv[2], 10) || 20;
 const BATCH = (process.argv[3] || 'batch').replace(/[^a-zA-Z0-9_-]/g, '');
-const SINGLE = process.argv[4] === '1';
+const TIMES = [1, 5, 20].includes(parseInt(process.argv[4], 10)) ? parseInt(process.argv[4], 10) : 20;
+const PRICE = { 1: '1 元', 5: '5 元', 20: '9.9 元' };
+const SUFFIX = { 1: '_1', 5: '_5', 20: '' };
 const ALPH = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // 31 chars, 无易混字符
 const CODE_LEN = 10; // 5+5，31^10 ≈ 8.2e14 种，批量生成撞不上
 
@@ -51,8 +55,8 @@ while (codes.length < COUNT) {
 const batch = {
   batch: BATCH,
   created: new Date().toISOString(),
-  spec: SINGLE ? '1 次 AI 解读 / 60 天有效（自激活日起）' : '20 次 AI 解读 / 60 天有效（自激活日起）',
-  price: SINGLE ? '1 元（微信收款，不走支付宝）' : '9.9 元（微信收款，不走支付宝）',
+  spec: TIMES + ' 次 AI 解读 / 60 天有效（自激活日起）',
+  price: PRICE[TIMES] + '（微信收款/爱发电下单）',
   codes: codes,
 };
 
@@ -66,8 +70,8 @@ fs.writeFileSync(outFile, JSON.stringify(batch, null, 2), 'utf8');
 const hashes = codes.map((c) => sha256Hex(normalize(c)));
 console.log('✅ 码表已写入: ' + outFile + '  （' + COUNT + ' 个码，只留本地，勿进仓库）');
 console.log('');
-console.log('===== 把下面整段复制进 index.html，替换 REDEEM_HASHES' + (SINGLE ? '_1' : '') + ' 数组 =====');
-console.log('var REDEEM_HASHES' + (SINGLE ? '_1' : '') + '=[');
+console.log('===== 把下面整段复制进 index.html，替换 REDEEM_HASHES' + SUFFIX[TIMES] + ' 数组 =====');
+console.log('var REDEEM_HASHES' + SUFFIX[TIMES] + '=[');
 for (const h of hashes) console.log("  '" + h + "',");
 console.log('];');
 console.log('===============================================================');
