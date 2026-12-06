@@ -29,7 +29,8 @@ export async function onRequest(context) {
     return new Response(JSON.stringify({ error: 'bad json' }), { status: 400, headers: CORS });
   }
   const prompt = body && typeof body.prompt === 'string' ? body.prompt : '';
-  if (!prompt || prompt.length > 4000) {
+  // 2026-12-06 上限 4000→8000（同 scf/index.js）：高级版 prompt 实测 4071-4122，4000 全拒
+  if (!prompt || prompt.length > 8000) {
     return new Response(JSON.stringify({ error: 'prompt 非法或超长' }), { status: 400, headers: CORS });
   }
 

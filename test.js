@@ -544,12 +544,13 @@ group('16. 九宗门古籍课例（《六壬粹言》《六壬大全·订讹》�
     ok(cX && cX.offKT === true && cX.fb === null && cX.jiang === '朱雀' && BRAN[cX.chu] === '亥',
        '无替代链不上课传 → 照取乘神并标注（壬归仅两条替代链）', cX ? BRAN[cX.chu] + BRAN[cX.zhang] + BRAN[cX.mo] : 'null');
     ok(cX.zhang === rC.heavenMap[cX.chu] && cX.mo === rC.heavenMap[cX.zhang], '　└ 结构不变量同样成立', '');
-    // prompt 注入：事类盘必出【类神三传】块，位于类神事实之后、用户问题之前
+    // prompt 注入：2026-12-06 起用户所问块前置到 prompt 开头（贴题性修正），事类盘
+    // 顺序为 【用户所问】→【类神事实】→【类神三传】
     rC.qtype = { key: 'bing', l: QTYPES.bing.l };
     const pC = aiBuildPrompt(rC, '占病');
-    const iCs = pC.indexOf('【类神三传】（'), iLs2 = pC.indexOf('【类神事实】（'), iQ3 = pC.indexOf('用户所问之事');
-    ok(iCs >= 0 && iLs2 > 0 && iCs > iLs2 && iQ3 > iCs,
-       'prompt 注入：【类神三传】位于类神事实之后、用户问题之前', '');
+    const iCs = pC.indexOf('【类神三传】（'), iLs2 = pC.indexOf('【类神事实】（'), iQ3 = pC.indexOf('【用户所问】');
+    ok(iCs >= 0 && iLs2 > 0 && iCs > iLs2 && iQ3 > 0 && iQ3 < iLs2,
+       'prompt 注入：【用户所问】在开头，【类神三传】位于类神事实之后', '');
     ok(/初传寅乘青龙；中传未乘太阴；末传子乘六合/.test(pC), '　└ 逐传乘将事实行在位', '');
     // 替代链文案修复（2026-11-26 出行问出贵人复盘）：fb 时必须明说替代支，禁止「取X代之」自指
     const rG = calc(2026, 11, 19, 10); rG.qtype = { key: 'gui', l: QTYPES.gui.l };
@@ -1420,8 +1421,8 @@ group('28. AI 白话解读：限次/密钥零暴露/口径');
     const rV = calc(2026, 11, 19, 10);
     rV.qtype = { key: 'cai', l: QTYPES.cai.l };
     const pV = aiBuildPrompt(rV, '我想看看最近的财运怎么样');
-    const iL = pV.indexOf('【类神事实】'), iQ = pV.indexOf('用户所问之事');
-    ok(iL > 0 && iL < iQ, '类神块位于用户问题之前（先事实后背景）');
+    const iL = pV.indexOf('【类神事实】'), iQ = pV.indexOf('【用户所问】');
+    ok(iL > 0 && iQ > 0 && iQ < iL, '用户所问在 prompt 开头、类神事实随事类出现在后（2026-12-06 所问前置）');
     const brsV = leishenBr(rV, rV.qtype).brs.map(b => BRAN[b]);
     ok(brsV.length > 0 && brsV.every(b => pV.indexOf('类神支') >= 0),
        '实测一课：类神块随事类出现（' + brsV.join('/') + '）');
@@ -1506,8 +1507,8 @@ group('28. AI 白话解读：限次/密钥零暴露/口径');
     const pHit=aiBuildPrompt(rHit,'我想看看最近的财运怎么样');
     ok(pHit.indexOf('【毕法提示】')>=0&&pHit.indexOf('第5法')>=0,
        '命中毕法时 prompt 注入【毕法提示】与条文');
-    const iBf=pHit.indexOf('【毕法提示】（本盘命中'),iLs=pHit.indexOf('【类神事实】（所问之事'),iQ2=pHit.indexOf('用户所问之事');
-    ok(iBf>=0&&iLs>0&&iBf<iLs&&iLs<iQ2, '毕法块位于类神块之前、类神块位于用户问题之前');
+    const iBf=pHit.indexOf('【毕法提示】（本盘命中'),iLs=pHit.indexOf('【类神事实】（所问之事'),iQ2=pHit.indexOf('【用户所问】');
+    ok(iQ2>0&&iBf>=0&&iLs>0&&iQ2<iBf&&iBf<iLs, '毕法块位于类神块之前（用户所问已前置在开头）');
     const rNo=calc(2026,11,19,10);
     rNo.lessons=[{u:4,l:8,label:'一'},{u:6,l:8,label:'二'},{u:3,l:2,label:'三'},{u:8,l:2,label:'四'}];
     rNo.chu=4;rNo.zhang=6;rNo.mo=8;
@@ -1603,6 +1604,13 @@ group('28c. 高级解读：prompt 深化框架/版本分轨/购买引导');
        '桃花盘实测：初/末传寅标「日干克之·落旬空」（反吟双空亡不再漏报）');
     ok(mT && /中传申（金，[^）]*与日干比和，不空/.test(mT[0]),
        '　└ 中传申标「与日干比和·不空」在位');
+    // 2026-12-06 长度守门：后端 3 份拷贝（scf/worker/functions）拒 prompt>8000。
+    // 历史：原上限 4000，高级版实测 4071-4122 被全拒（前端报「prompt 非法或超长」）。
+    // 以后往 prompt 里加内容前先跑这条，超了就同步改三处后端上限或精简文案。
+    const pDeep = aiBuildPrompt(rT, '什么时候遇到桃花', { key: 'tao', l: '桃花' }, true);
+    const pBase = aiBuildPrompt(rT, '什么时候遇到桃花', { key: 'tao', l: '桃花' }, false);
+    ok(pDeep.length <= 8000, '高级版 prompt ≤ 8000（后端上限，超限全拒）', String(pDeep.length));
+    ok(pBase.length <= 8000, '基础版 prompt ≤ 8000', String(pBase.length));
   }
   ok(code.indexOf('【逐层拆解】') >= 0 && code.indexOf('【类神对照】') >= 0
      && code.indexOf('【毕法落盘】') >= 0, '高级版深化框架三节在位（逐层拆解/类神对照/毕法落盘）');

@@ -104,7 +104,9 @@ const server = http.createServer((req, res) => {
     let j;
     try { j = JSON.parse(body); } catch (e) { send(res, 400, { error: 'bad json' }); return; }
     const prompt = j && typeof j.prompt === 'string' ? j.prompt : '';
-    if (!prompt || prompt.length > 4000) {
+    // 2026-12-06 上限 4000→8000：高级版(deep) prompt 实测 4071-4122 字符，4000 上限
+    // 导致高级解读全部被拒（前端显示「prompt 非法或超长」）。GLM 上下文 128k，8000 仍有巨大余量。
+    if (!prompt || prompt.length > 8000) {
       send(res, 400, { error: 'prompt 非法或超长' }); return;
     }
     const deep = !!(j && j.deep);   // 2026-12-01：高级版标志，分流强模型；旧前端不带此字段照常走免费档
