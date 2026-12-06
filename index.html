@@ -4162,6 +4162,26 @@ function classSanChuan(r,key){
     kong:kong.join('、')||null};
 }
 
+// 2026-12-07 抽出共用：所问时段词→支段粗映射（aiBuildPrompt 与 renderDeep 同源）。
+// 2026-12-06 修复③：占时与所问时段不符检测。外卖课实证——san 问「明天午高峰跑外卖」
+// 却选了子时起课，AI 手里有占时地支却没发现矛盾，整篇答非所问。此处做关键词→时辰
+// 粗映射（只求「该不该提醒」粗判，不求精确换算），命中且与占时支不符时注入提醒指令。
+// 注意不收裸「午」字——「下午」会被误吞。
+// 值是支段字符串（可多支），占时支落在段内即不算不符。
+// 2026-12-07 修复：san 实证「午高峰」10:30 就开始——单钉「午」误报了正确的巳时盘。
+// 业务词按真实跨度放宽：午高峰=10:30-13:30 → 巳午未；晚高峰同理 → 酉戌；
+// 深夜/夜里跨到次日子时，含子。天然词（凌晨/上午…）保持单支即可。
+var HB_HINT=[['凌晨','子'],['子夜','子'],['深夜','亥子'],['半夜','子'],
+  ['清晨','卯'],['早晨','卯辰'],['早上','卯辰'],['早高峰','卯辰'],
+  ['上午','巳'],['中午','午'],['正午','午'],['午高峰','巳午未'],['午饭','午未'],
+  ['下午','申'],['傍晚','酉戌'],['黄昏','酉'],
+  ['晚上','戌亥'],['今晚','戌亥'],['夜里','亥子'],['夜间','亥子']];
+function qMismatchSeg(q){
+  var seg=null;
+  for(var qh=0;qh<HB_HINT.length;qh++){if(String(q||'').indexOf(HB_HINT[qh][0])>=0){seg=HB_HINT[qh][1];break;}}
+  return seg;
+}
+
 function aiBuildPrompt(r,q,qtOverride,deep){
   // 2026-12-01 高级版（方案①）：deep=true 走深化框架——逐层拆解+类神对照+毕法落盘，
   // 输出加厚到 900-1400 字；结论纪律不变（只许照转引擎判定）。
@@ -4186,17 +4206,7 @@ function aiBuildPrompt(r,q,qtOverride,deep){
   // 粗映射（只求「该不该提醒」粗判，不求精确换算），命中且与占时支不符时注入提醒指令。
   // 注意不收裸「午」字——「下午」会被误吞。
   if(q){
-    // 值是支段字符串（可多支），占时支落在段内即不算不符。
-    // 2026-12-07 修复：san 实证「午高峰」10:30 就开始——单钉「午」误报了正确的巳时盘。
-    // 业务词按真实跨度放宽：午高峰=10:30-13:30 → 巳午未；晚高峰同理 → 酉戌；
-    // 深夜/夜里跨到次日子时，含子。天然词（凌晨/上午…）保持单支即可。
-    var HB_HINT=[['凌晨','子'],['子夜','子'],['深夜','亥子'],['半夜','子'],
-      ['清晨','卯'],['早晨','卯辰'],['早上','卯辰'],['早高峰','卯辰'],
-      ['上午','巳'],['中午','午'],['正午','午'],['午高峰','巳午未'],['午饭','午未'],
-      ['下午','申'],['傍晚','酉戌'],['黄昏','酉'],
-      ['晚上','戌亥'],['今晚','戌亥'],['夜里','亥子'],['夜间','亥子']];
-    var qAsked=null;
-    for(var qh=0;qh<HB_HINT.length;qh++){if(q.indexOf(HB_HINT[qh][0])>=0){qAsked=HB_HINT[qh][1];break;}}
+    var qAsked=qMismatchSeg(q);
     L.push('【用户所问】'+q+(qt?('（事类：'+qt.l+'）'):'')
       +'——整篇解读必须围绕这件事展开，开头就正面回应所问，不是只客观讲盘面。'
       +(qt?'':('（此问不在标准事类词表内：先根据【三传判据】【天将类象】选定一个最贴合此事的切入角度，第一句里明说「此问宜从××角度断」，再展开；禁止泛泛而谈。'
@@ -4392,11 +4402,162 @@ function aiStripSelfCheck(txt){
   return t.replace(/\s+$/,'');
 }
 
+// ── 2026-12-07 高级解读本地化（激进版）：词典拼装，零模型参与 ─────────────
+// 四轮外卖审计（12-04~12-07）实证：模型叙述层不可控——方向暗示、传间生克写反、
+// 神煞漏条（同课 12/12→0/12→2/12）、应期尺度换算、乘将加戏，逐条封堵后仍有新形态
+// 漏出（缓冲式「事虽能成」）。根因：AI 是无限生成，审不完；而本页要翻译的事实全部
+// 是有限枚举（乘将 12 个、旺衰 5 档、空亡布尔、与日干关系 6 种、三态结论 3 种）。
+// 有限枚举人工词典可全量审核——每个字都审过，错不了。高级版改前端确定性渲染，
+// AI 不再参与；基础版仍走 AI。词典带同义变体防复读机感（仍是人工审过的枚举）。
+var DEEP_DICT={
+  // 三态结论（照转引擎判定强度：判可不说难、判难不说可、不可断不下结论）
+  ok:['判：这事能成，方向可行，可以放手去办。','判：这事成得了，放开去办，不用犹豫。'],
+  bad:['判：这事有阻力，难成，别硬冲。','判：这事难成，阻力是实的，先掂量再动。'],
+  none:['判：这课证据不足，说不出成败——只能讲盘面结构，不下结论。'],
+  // 旺衰（于月令）
+  wx:{
+    '旺':['势头正盛，是这局里最有力量的时候。','正当令，力量最足。'],
+    '相':['势头不错，受当令者生扶，有后劲。','状态良好，有支撑。'],
+    '休':['势头歇着了，暂时出不了力。','力量收敛，暂居幕后。'],
+    '囚':['势头被压着，施展不开。','受制于时令，有劲使不出。'],
+    '死':['势头最弱，眼下没什么力量。','时机不对，能量见底。']
+  },
+  // 空亡（键：1=落空 0=不空）
+  kong:{
+    1:['落旬空——这一环眼下是虚的，容易落空白忙。','落旬空——此处暂时使不上劲，得等出空才落地。'],
+    0:['不空，落得实。','不空，这一环是实的。']
+  },
+  // 与日干关系（键与三传判据 SJR 口径一致）
+  rel:{
+    '生日干':['来生日干，事情本身帮衬着你。','它生你，事态向你这边使劲。'],
+    '克日干':['克日干，事情压着你，得费力气顶住。','它克你，这一环对你有压力。'],
+    '日干生之':['日干生之，你得先付出才有回应。','你生它——要先掏本钱。'],
+    '日干克之':['日干克之，主动权在你手里。','你能制住它，你说了算。'],
+    '与日干比和':['与日干比和，势均力敌。','和你五行相同，平起平坐。'],
+    '与日干无涉':['与日干无涉，各干各的。','跟你日干没直接牵扯。']
+  },
+  // 传位定位
+  pos:['事情的起点，看因何而起','过程的转折，看卡在哪、变在哪','最终的走向，看收成']
+};
+
+// 高级解读渲染：纯函数，输出与 aiOut 同款 \n 分段文本（runAI 里 escHtml 后渲染）。
+// 事实全部来自预计算（panding/yingqi/leishenBr/classSanChuan/bifaHits/r.ss/三传预计算），
+// 白话全部来自 DEEP_DICT + TIANJIANG_XIANG（人工审过的枚举），不存在生成环节。
+function renderDeep(r,q,qtOverride){
+  var qt=(qtOverride||detectQ(q)||r.qtype)||null;
+  var out=[];
+  function pick(a){return a[Math.floor(Math.random()*a.length)];}
+  var dayEl=ELEM_S[r.dsb.stem];
+  var jian=(r.msb&&typeof r.msb.branch==='number')?(r.msb.branch%12):0;
+  var SJR={'生':'生日干','克':'克日干','被生':'日干生之','被克':'日干克之','比':'与日干比和','无关':'与日干无涉'};
+  var SCN=['初传','中传','末传'];
+  function jg(b){return (r.generals[b]&&r.generals[b].jiang)||'';}
+  function relKey(b){var rr=wxRel(ELEM[b],dayEl);return SJR[rr]||rr;}
+  // 判定与应期：与页面判词层同源同口径（照转引擎判定，不自行得出）
+  var pd=null,yq=null;
+  try{
+    var qtKey=(qt&&qt.key)||'other';
+    pd=(r.panding&&r.panding.key===qtKey)?r.panding:panding(r,qt||r.qtype,r.nm);
+    yq=(r.yingqi&&r.panding&&r.panding.key===qtKey)?r.yingqi:yingqi(r,qt||r.qtype,r.nm,pd&&pd.ok);
+  }catch(eP){/* 判定失败时退化为纯盘面讲解 */}
+
+  // 一、一句话判断
+  var head=[];
+  var qm=q?qMismatchSeg(q):null;
+  if(qm&&qm.indexOf(BRAN[r.hsb.branch])<0)
+    head.push('⚠️ 占时核对：所问时段（近于'+qm+'时）与本盘占时'+BRAN[r.hsb.branch]+'时对不上——这张盘未必对应你问的时刻，建议按所问时段重新起课。');
+  if(q) head.push('所问：'+q+(qt?('（事类：'+qt.l+'）'):''));
+  if(pd&&pd.ok===true) head.push(pick(DEEP_DICT.ok)+'（'+pd.verdict+'）');
+  else if(pd&&pd.ok===false) head.push(pick(DEEP_DICT.bad)+'（'+pd.verdict+'）');
+  else head.push(pick(DEEP_DICT.none)+'（'+((pd&&pd.verdict)||'类神未定')+'）');
+  if(pd&&pd.lines) for(var h1=0;h1<pd.lines.length;h1++) head.push('依据：'+pd.lines[h1]);
+  out.push('【一句话判断】\n'+head.join('\n'));
+
+  // 二、三传拆解（每传：支/乘将/旺衰/与日干关系/空亡——全预计算，无传间生克）
+  var tr=[],scB=[r.chu,r.zhang,r.mo];
+  for(var t1=0;t1<3;t1++){
+    var b1=scB[t1];
+    var seg=SCN[t1]+BRAN[b1]+'（'+ELEM[b1]+'）——'+DEEP_DICT.pos[t1]+'：'
+      +pick(DEEP_DICT.kong[(r.kvmWang||[]).indexOf(b1)>=0?1:0])
+      +pick(DEEP_DICT.wx[wxState(b1,jian)])
+      +pick(DEEP_DICT.rel[relKey(b1)]);
+    if(jg(b1)&&TIANJIANG_XIANG[jg(b1)]) seg+='乘'+jg(b1)+'——'+TIANJIANG_XIANG[jg(b1)]+'。';
+    tr.push(seg);
+  }
+  out.push('【三传拆解】\n'+tr.join('\n'));
+
+  // 三、类神对照（qt 给出且取到类神时）
+  if(qt){
+    var lbr=leishenBr(r,qt),cs=[];
+    if(lbr.brs&&lbr.brs.length){
+      for(var l1=0;l1<lbr.brs.length;l1++){
+        var b2=lbr.brs[l1],pi=[r.chu,r.zhang,r.mo].indexOf(b2);
+        var seg2='类神'+qt.l+'取'+BRAN[b2]+'（'+ELEM[b2]+'）：'
+          +(pi>=0?('入'+SCN[pi]+'，与课体三传搭上了线；'):'不入三传，类神与课传脱节；')
+          +pick(DEEP_DICT.wx[wxState(b2,jian)])
+          +pick(DEEP_DICT.rel[relKey(b2)])
+          +((r.kvmWang||[]).indexOf(b2)>=0?pick(DEEP_DICT.kong[1]):'');
+        if(jg(b2)&&TIANJIANG_XIANG[jg(b2)]) seg2+='乘'+jg(b2)+'——'+TIANJIANG_XIANG[jg(b2)]+'。';
+        cs.push(seg2);
+      }
+      var csc=classSanChuan(r,qt.key);
+      if(csc){
+        var cbr=[csc.chu,csc.zhang,csc.mo],cs2=[];
+        for(var c1=0;c1<3;c1++){
+          var cb=cbr[c1];
+          cs2.push(SCN[c1]+BRAN[cb]+'（'+ELEM[cb]+'）：'
+            +pick(DEEP_DICT.wx[wxState(cb,jian)])
+            +pick(DEEP_DICT.rel[relKey(cb)])
+            +((r.kvmWang||[]).indexOf(cb)>=0?pick(DEEP_DICT.kong[1]):'')
+            +(jg(cb)&&TIANJIANG_XIANG[jg(cb)]?('乘'+jg(cb)+'——'+TIANJIANG_XIANG[jg(cb)]+'。'):''));
+        }
+        cs.push('类神三传（《壬归》三才门变通法，取'+csc.jiang+'的乘神为初传）：\n'+cs2.join('\n'));
+        cs.push('口诀「阳见其象，情归于阴」：类神阳面呈现的是表象，实情要看它的阴神与乘将。');
+      }
+      out.push('【类神对照】\n'+cs.join('\n'));
+    }
+  }
+
+  // 四、毕法落盘（命中才出）
+  var bf=bifaHits(r);
+  if(bf.length){
+    var bs=[];
+    for(var b3=0;b3<bf.length&&b3<6;b3++) bs.push('第'+bf[b3].n+'法「'+bf[b3].line+'」——'+bf[b3].why);
+    out.push('【毕法落盘】\n'+bs.join('\n'));
+  }
+
+  // 五、神煞：展示层永远全量——漏条问题物理性消失（AI 版同课 12/12→0/12→2/12 实证收口）
+  if(r.ss&&r.ss.length){
+    var sn=[];
+    for(var s1=0;s1<r.ss.length;s1++) sn.push('('+(s1+1)+')'+r.ss[s1].n+'：'+r.ss[s1].d);
+    out.push('【神煞】（共'+r.ss.length+'条，全量列出）\n'+sn.join('\n'));
+  }
+
+  // 六、应期：引擎原文照录，不做任何时间尺度换算
+  if(yq&&yq.win){
+    var ys='应期：'+yq.win+(yq.speed?('（节奏：'+yq.speed+'）'):'');
+    if(yq.lines) for(var y1=0;y1<yq.lines.length&&y1<3;y1++) ys+='\n'+yq.lines[y1];
+    out.push('【应期】\n'+ys);
+  }else{
+    out.push('【应期】\n本盘不指日期。'+((yq&&yq.note)?('\n'+yq.note):''));
+  }
+
+  // 七、名词小课堂（固定词典，只讲本盘用到的术语）
+  out.push('【名词小课堂】\n'
+    +'初传（三传第一传，主事情的开端，六壬断事以它为起手）\n'
+    +'乘将（天盘上落在该支的天将，代表这一环的主事类象）\n'
+    +'旬空（十天内轮空的两个地支，落到的事表示这一环眼下落不到实处）\n'
+    +'月令旺衰（按节气当令的五行定各支强弱：旺、相为有力，休、囚、死为无力）');
+
+  return out.join('\n\n');
+}
+
 // 2026-12-01 版本分轨：runAI(false)=基础版（免费额度专用），runAI(true)=高级版（只扣兑换包）
 function runAI(deep){
   var r=window._lastR;
   if(!r){alert('请先起课');return;}
-  if(!AI_PROXY){alert('AI 解读通道筹备中，敬请期待');return;}
+  // 2026-12-07 高级解读已本地化（不调 AI 通道），AI_PROXY 只约束基础版
+  if(!AI_PROXY&&!deep){alert('AI 解读通道筹备中，敬请期待');return;}
 
   var qq=aiQuota(),pl=paidLeft();
   // 2026-12-01 转化钩子：每设备免费体验高级版 1 次。有包照旧扣包；无包且未试用→放行体验；
@@ -4417,7 +4578,42 @@ function runAI(deep){
   }
   var q=document.getElementById('iq').value;
   // 事类以「当下」为准：起课后才点的事类按钮、或问题框里的关键词，都生效
-  var prompt=aiBuildPrompt(r,q,_qtPick?qtypeOf(_qtPick):undefined,deep);
+  var qtArg=_qtPick?qtypeOf(_qtPick):undefined;
+  // 2026-12-07 高级解读本地化（激进版）：deep 走前端确定性渲染，不再调 AI——
+  // 四轮外卖审计实证模型叙述层不可控（方向暗示/传间生克写反/神煞漏条/尺度换算），
+  // 词典枚举可全量审核。扣费与试用转化钩子不变；基础版仍走 AI。
+  if(deep){
+    var btn=document.getElementById('btnAIDeep'),
+        card=document.getElementById('aiCard'),out=document.getElementById('aiOut'),
+        qt=document.getElementById('aiQuota');
+    card.style.display='';
+    out.innerHTML='<p style="color:var(--dim)">正在生成高级解读…</p>';
+    qt.textContent=(trial?'首次体验 · 高级版免费（每设备 1 次）':'高级版 · 兑换包剩余 '+paidLeft()+' 次');
+    btn.disabled=true;
+    setTimeout(function(){ try{ card.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){ card.scrollIntoView(); } },50);
+    setTimeout(function(){
+      var txt='';
+      try{ txt=renderDeep(r,q,qtArg); }
+      catch(eRD){
+        out.innerHTML='<p style="color:var(--dim)">（高级解读生成失败：'+escHtml(String(eRD&&eRD.message||eRD))+'——次数没扣，可稍后再试）</p>';
+        btn.disabled=false;return;
+      }
+      aiUseOnce(deep);
+      var npl=paidLeft();
+      qt.textContent=(deepTrialUsed()
+        ?('高级版 · 兑换包剩余 '+npl+' 次')
+        :'首次体验已用完 · 单次 ¥1；次数包 20 次 · 9.9 元 · 60 天有效');
+      var h='';
+      var paras=txt.split(/\n+/).filter(function(x){return x.replace(/\s/g,'')!=='';});
+      for(var pi=0;pi<paras.length;pi++) h+='<p>'+escHtml(paras[pi])+'</p>';
+      if(trial) h+='<p style="color:var(--gold2);font-size:.78rem;text-indent:0">—— 首次免费体验已用完。再来一次单次价 ¥1；次数包 20 次 · 9.9 元 · 60 天有效（合 ¥0.5/次，省 50%）→ 点上方「&#8853; 兑换码」。</p>';
+      h+='<p style="font-size:.72rem;color:var(--faint);text-indent:0">以上由排盘引擎按固定规则自动生成（不经过 AI），结论与页面判词层同源；供学习参考，不作吉凶决策依据。</p>';
+      out.innerHTML=h;
+      btn.disabled=false;
+    },30);
+    return;
+  }
+  var prompt=aiBuildPrompt(r,q,qtArg,false);
   var btn=document.getElementById(deep?'btnAIDeep':'btnAI'),
       card=document.getElementById('aiCard'),out=document.getElementById('aiOut'),
       qt=document.getElementById('aiQuota');
@@ -4467,7 +4663,7 @@ document.getElementById('btnAI').addEventListener('click',function(){runAI(false
 (function(){
   var bd=document.getElementById('btnAIDeep');
   if(bd){
-    bd.style.display=AI_PROXY?'':'none';  // AI 通道未配置时与解读按钮同进退
+    bd.style.display='';  // 2026-12-07 高级解读本地化后不再依赖 AI 通道，入口常显
     bd.addEventListener('click',function(){runAI(true);});
   }
 })();
@@ -4568,6 +4764,8 @@ globalThis.DLR={
   // AI prompt 组装（2026-11-19 类神半升级）：纯函数，供守门员直接断言喂了什么
   aiBuildPrompt:aiBuildPrompt,
   aiStripSelfCheck:aiStripSelfCheck,
+  // 高级解读本地渲染（2026-12-07 激进版）：纯函数，供守门员断言
+  renderDeep:renderDeep,DEEP_DICT:DEEP_DICT,
   bifaHits:bifaHits,
   // 类神三传（2026-11-26 壬归三才门）：纯函数，供守门员断言
   classSanChuan:classSanChuan,CSC_FB:CSC_FB,
