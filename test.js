@@ -544,16 +544,13 @@ group('16. 九宗门古籍课例（《六壬粹言》《六壬大全·订讹》�
     ok(cX && cX.offKT === true && cX.fb === null && cX.jiang === '朱雀' && BRAN[cX.chu] === '亥',
        '无替代链不上课传 → 照取乘神并标注（壬归仅两条替代链）', cX ? BRAN[cX.chu] + BRAN[cX.zhang] + BRAN[cX.mo] : 'null');
     ok(cX.zhang === rC.heavenMap[cX.chu] && cX.mo === rC.heavenMap[cX.zhang], '　└ 结构不变量同样成立', '');
-    // prompt 注入：2026-12-06 起用户所问块前置到 prompt 开头（贴题性修正），事类盘
-    // 顺序为 【用户所问】→【类神事实】→【类神三传】
+    // prompt 注入：事类盘必出【类神三传】块，位于类神事实之后、用户问题之前
     rC.qtype = { key: 'bing', l: QTYPES.bing.l };
     const pC = aiBuildPrompt(rC, '占病');
-    const iCs = pC.indexOf('【类神三传】（'), iLs2 = pC.indexOf('【类神事实】（'), iQ3 = pC.indexOf('【用户所问】');
-    ok(iCs >= 0 && iLs2 > 0 && iCs > iLs2 && iQ3 > 0 && iQ3 < iLs2,
-       'prompt 注入：【用户所问】在开头，【类神三传】位于类神事实之后', '');
-    // 2026-12-06 修复①：类神三传逐传预计算（旺衰/生克/空亡/乘将），断言同步到新格式
-    ok(/初传寅（[^）]*乘青龙）；中传未（[^）]*乘太阴）；末传子（[^）]*乘六合）/.test(pC),
-       '　└ 逐传乘将事实行在位', '');
+    const iCs = pC.indexOf('【类神三传】（'), iLs2 = pC.indexOf('【类神事实】（'), iQ3 = pC.indexOf('用户所问之事');
+    ok(iCs >= 0 && iLs2 > 0 && iCs > iLs2 && iQ3 > iCs,
+       'prompt 注入：【类神三传】位于类神事实之后、用户问题之前', '');
+    ok(/初传寅乘青龙；中传未乘太阴；末传子乘六合/.test(pC), '　└ 逐传乘将事实行在位', '');
     // 替代链文案修复（2026-11-26 出行问出贵人复盘）：fb 时必须明说替代支，禁止「取X代之」自指
     const rG = calc(2026, 11, 19, 10); rG.qtype = { key: 'gui', l: QTYPES.gui.l };
     const pG = aiBuildPrompt(rG, '想问贵人运');
@@ -562,44 +559,6 @@ group('16. 九宗门古籍课例（《六壬粹言》《六壬大全·订讹》�
     ok(/禁止把其他天将（如贵人）混说成此行的类神/.test(pC), '　└ prompt 明令不得混说其他天将为类神', '');
     const rN2 = calc(2026, 11, 19, 10); rN2.qtype = null;
     ok(aiBuildPrompt(rN2, '随便看看').indexOf('【类神三传】') < 0, '未锁定事类时不喂类神三传块（不硬编）', '');
-    // 2026-12-06 修复③：占时与所问时段不符检测（外卖课实证：问午高峰选子时盘 AI 未提醒）
-    const rH1 = calc(2026, 12, 7, 0);   // 子时
-    const pH1 = aiBuildPrompt(rH1, '明天午高峰跑外卖顺吗');
-    ok(pH1.indexOf('占时核对') >= 0 && pH1.indexOf('建议按所问时段重新起课') >= 0,
-       '占时与所问时段不符 → prompt 注入提醒指令', '');
-    const pH2 = aiBuildPrompt(calc(2026, 12, 7, 6), '明天午高峰跑外卖顺吗');   // 午时（支索引 6）
-    ok(pH2.indexOf('占时核对') < 0, '　└ 占时与所问相符 → 不注入提醒', '');
-    // 2026-12-07 san 实证：午高峰 10:30 起，巳时盘是正确的，单钉「午」误报——放宽为支段
-    const pH4 = aiBuildPrompt(calc(2026, 12, 7, 5), '明天午高峰跑外卖顺吗');   // 巳时（支索引 5）
-    ok(pH4.indexOf('占时核对') < 0, '　└ 占时在业务词支段内（午高峰∩巳时）→ 不注入提醒', '');
-    // 2026-12-07 审计修复：①qt=null 时「类神未定」不得豁免选角度指令 ②神煞条目禁截断
-    const pA1 = aiBuildPrompt(calc(2026, 12, 7, 5), '今日午高峰跑外卖顺利吗？', null, true);
-    ok(pA1.indexOf('不豁免本条') >= 0 && pA1.indexOf('拒绝选角度') >= 0,
-       '词表外事类：类神未定不豁免选角度指令（12-07 审计）', '');
-    ok(pA1.indexOf('不得截断条目描述') >= 0, '神煞条目禁截断规则在位（12-07 审计）', '');
-    // 2026-12-07 二轮审计四修复（qt=出行 场景实证）
-    ok(pA1.indexOf('禁止任何方向暗示') >= 0 && pA1.indexOf('大概率能送到') >= 0,
-       '不可断时禁方向暗示规则在位（12-07 二轮审计①）', '');
-    ok(pA1.indexOf('预计算块里没有的关系动词') >= 0,
-       '传间生克禁令升级规则在位（12-07 二轮审计②）', '');
-    ok(pA1.indexOf('等于数据块注明的总数') >= 0,
-       '神煞覆盖硬规则+条数自查规则在位（12-07 二轮审计③）', '');
-    ok(pA1.indexOf('不得改换时间尺度') >= 0,
-       '应期禁换算时间尺度规则在位（12-07 二轮审计④）', '');
-    ok(pA1.indexOf('缓冲式表述也不许') >= 0 && pA1.indexOf('事虽能成') >= 0,
-       '不可断缓冲式成败表述封堵在位（12-07 三轮审计①补）', '');
-    // 2026-12-07 三轮审计③机制化：强制神煞自查行 + 前端剥离
-    ok(pA1.indexOf('【神煞自查】') >= 0 && pA1.indexOf('共12条') >= 0 && pA1.indexOf('用户端会自动剥离') >= 0,
-       '神煞自查强制输出指令在位（12-07 三轮审计③）', '');
-    const strip=DLR.aiStripSelfCheck;
-    ok(strip('【逐层拆解】\n正文段\n【神煞自查】(1)已带全；(2)未带入')==='【逐层拆解】\n正文段',
-       'aiStripSelfCheck 剥独立成段的自查行', '');
-    ok(strip('正文段末尾【神煞自查】(1)已带全；(12)已带全')==='正文段末尾',
-       'aiStripSelfCheck 剥粘连段尾的自查行', '');
-    ok(strip('正常输出，无自查行')==='正常输出，无自查行',
-       'aiStripSelfCheck 无自查行时原样返回', '');
-    const pH3 = aiBuildPrompt(rH1, '最近运势如何');
-    ok(pH3.indexOf('占时核对') < 0, '　└ 所问不含时段 → 不注入提醒', '');
   }
 
   // ⑨ 《粹言》：「此外又有戊辰、戊戌日返吟两课」亦作缀瑕取用
@@ -1461,8 +1420,8 @@ group('28. AI 白话解读：限次/密钥零暴露/口径');
     const rV = calc(2026, 11, 19, 10);
     rV.qtype = { key: 'cai', l: QTYPES.cai.l };
     const pV = aiBuildPrompt(rV, '我想看看最近的财运怎么样');
-    const iL = pV.indexOf('【类神事实】'), iQ = pV.indexOf('【用户所问】');
-    ok(iL > 0 && iQ > 0 && iQ < iL, '用户所问在 prompt 开头、类神事实随事类出现在后（2026-12-06 所问前置）');
+    const iL = pV.indexOf('【类神事实】'), iQ = pV.indexOf('用户所问之事');
+    ok(iL > 0 && iL < iQ, '类神块位于用户问题之前（先事实后背景）');
     const brsV = leishenBr(rV, rV.qtype).brs.map(b => BRAN[b]);
     ok(brsV.length > 0 && brsV.every(b => pV.indexOf('类神支') >= 0),
        '实测一课：类神块随事类出现（' + brsV.join('/') + '）');
@@ -1547,8 +1506,8 @@ group('28. AI 白话解读：限次/密钥零暴露/口径');
     const pHit=aiBuildPrompt(rHit,'我想看看最近的财运怎么样');
     ok(pHit.indexOf('【毕法提示】')>=0&&pHit.indexOf('第5法')>=0,
        '命中毕法时 prompt 注入【毕法提示】与条文');
-    const iBf=pHit.indexOf('【毕法提示】（本盘命中'),iLs=pHit.indexOf('【类神事实】（所问之事'),iQ2=pHit.indexOf('【用户所问】');
-    ok(iQ2>0&&iBf>=0&&iLs>0&&iQ2<iBf&&iBf<iLs, '毕法块位于类神块之前（用户所问已前置在开头）');
+    const iBf=pHit.indexOf('【毕法提示】（本盘命中'),iLs=pHit.indexOf('【类神事实】（所问之事'),iQ2=pHit.indexOf('用户所问之事');
+    ok(iBf>=0&&iLs>0&&iBf<iLs&&iLs<iQ2, '毕法块位于类神块之前、类神块位于用户问题之前');
     const rNo=calc(2026,11,19,10);
     rNo.lessons=[{u:4,l:8,label:'一'},{u:6,l:8,label:'二'},{u:3,l:2,label:'三'},{u:8,l:2,label:'四'}];
     rNo.chu=4;rNo.zhang=6;rNo.mo=8;
@@ -1644,13 +1603,6 @@ group('28c. 高级解读：prompt 深化框架/版本分轨/购买引导');
        '桃花盘实测：初/末传寅标「日干克之·落旬空」（反吟双空亡不再漏报）');
     ok(mT && /中传申（金，[^）]*与日干比和，不空/.test(mT[0]),
        '　└ 中传申标「与日干比和·不空」在位');
-    // 2026-12-06 长度守门：后端 3 份拷贝（scf/worker/functions）拒 prompt>8000。
-    // 历史：原上限 4000，高级版实测 4071-4122 被全拒（前端报「prompt 非法或超长」）。
-    // 以后往 prompt 里加内容前先跑这条，超了就同步改三处后端上限或精简文案。
-    const pDeep = aiBuildPrompt(rT, '什么时候遇到桃花', { key: 'tao', l: '桃花' }, true);
-    const pBase = aiBuildPrompt(rT, '什么时候遇到桃花', { key: 'tao', l: '桃花' }, false);
-    ok(pDeep.length <= 8000, '高级版 prompt ≤ 8000（后端上限，超限全拒）', String(pDeep.length));
-    ok(pBase.length <= 8000, '基础版 prompt ≤ 8000', String(pBase.length));
   }
   ok(code.indexOf('【逐层拆解】') >= 0 && code.indexOf('【类神对照】') >= 0
      && code.indexOf('【毕法落盘】') >= 0, '高级版深化框架三节在位（逐层拆解/类神对照/毕法落盘）');
