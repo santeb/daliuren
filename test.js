@@ -50,8 +50,7 @@ const { STEM, BRAN, calc, daySB, hourSB, monthSB, yearSB, getYueJiang, jqTime, a
         leishenBr, leishenScore, jiangBr, LS_CAP, JIANGS_SCORE,
         panding, yingqi, LS_HEAD, HE6, relPhrase, wxRelNote, chuanRel,
         renderBaihua, JIANG_BAI, WX_BAI, TIANJIANG,
-        encodeShare, parseShareQuery, aiBuildPrompt, bifaHits,
-        renderDeep, DEEP_DICT } = DLR;
+        encodeShare, parseShareQuery, aiBuildPrompt, bifaHits } = DLR;
 
 let pass = 0, fail = 0, warn = 0;
 const failures = [];
@@ -601,69 +600,6 @@ group('16. 九宗门古籍课例（《六壬粹言》《六壬大全·订讹》�
        'aiStripSelfCheck 无自查行时原样返回', '');
     const pH3 = aiBuildPrompt(rH1, '最近运势如何');
     ok(pH3.indexOf('占时核对') < 0, '　└ 所问不含时段 → 不注入提醒', '');
-  }
-
-  // ⑧d 高级解读本地化（2026-12-07 激进版）：词典拼装零模型参与
-  {
-    group('高级解读本地渲染 renderDeep（12-07 激进版）');
-    // 词典完整性：三态结论带变体、枚举键全覆盖
-    ok(DEEP_DICT.ok.length>=2 && DEEP_DICT.bad.length>=2 && DEEP_DICT.none.length>=1,
-       '三态结论词典在位且 ok/bad 带变体（防复读机感）', '');
-    ['旺','相','休','囚','死'].forEach(k=>{
-      if(!(DEEP_DICT.wx[k]&&DEEP_DICT.wx[k].length)) ok(false,'DEEP_DICT.wx 键 '+k+' 缺失','');
-    });
-    ok(true,'　└ 旺衰五档词典齐全', '');
-    ok(DEEP_DICT.kong[1]&&DEEP_DICT.kong[1].length&&DEEP_DICT.kong[0]&&DEEP_DICT.kong[0].length,
-       '空亡词典两态齐全', '');
-    ['生日干','克日干','日干生之','日干克之','与日干比和','与日干无涉'].forEach(k=>{
-      if(!(DEEP_DICT.rel[k]&&DEEP_DICT.rel[k].length)) ok(false,'DEEP_DICT.rel 键 '+k+' 缺失','');
-    });
-    ok(true,'　└ 与日干关系六种词典齐全', '');
-    ok(DEEP_DICT.pos.length===3, '传位定位词典三条', '');
-    // 外卖课（巳时盘，qt=null 词表外）：本地渲染基本结构
-    const rD=calc(2026,12,7,5);
-    const dD=renderDeep(rD,'今日午高峰跑外卖顺利吗？');
-    ['【一句话判断】','【三传拆解】','【神煞】','【应期】','【名词小课堂】'].forEach(mk=>{
-      if(dD.indexOf(mk)<0) ok(false,'renderDeep 输出缺节 '+mk,'');
-    });
-    ok(true,'　└ 输出五节骨架在位（qt=null 无类神段）', '');
-    ok(dD.indexOf('【类神对照】')<0, '　└ qt=null 时不出类神段（不硬编）', '');
-    ok(dD.indexOf('证据不足')>=0 && dD.indexOf('不下结论')>=0,
-       '不可断课：结论固定句明说证据不足不下结论（词典 none 口径）', '');
-    // 神煞展示层永远全量：r.ss 每条 n 都出现在输出（AI 版 12/12→0/12→2/12 实证收口）
-    const ssMiss=(rD.ss||[]).filter(s=>dD.indexOf(s.n)<0);
-    ok(ssMiss.length===0, '神煞全量列出（'+(rD.ss||[]).length+'条零遗漏'+(ssMiss.length?('，缺:'+ssMiss.map(s=>s.n).join('/')):'')+'）', '');
-    // 锁出行场景：类神段+类神三传段在位
-    const dC=renderDeep(rD,'今日午高峰跑外卖顺利吗？',{key:'chu',l:'出行'});
-    ok(dC.indexOf('【类神对照】')>=0 && dC.indexOf('类神出行取')>=0,
-       '锁事类后类神段在位（类神出行取X）', '');
-    ok(dC.indexOf('类神三传')>=0 && dC.indexOf('阳见其象，情归于阴')>=0,
-       '　└ 类神三传段+口诀固定句在位', '');
-    // 禁编造传间生克：五行生克短语全枚举扫描——只扫三传拆解与类神对照两段
-    // （神煞描述里的生克属引擎原文合法照录，不算传间推导）
-    const SX=['木','火','土','金','水'];
-    const shengPairs=SX.map(a=>SX.filter(b=>{
-      const SH={木:'火',火:'土',土:'金',金:'水',水:'木'};return SH[a]===b;
-    }).map(b=>a+'生'+b));
-    const kePairs=SX.map(a=>SX.filter(b=>{
-      const KE={木:'土',土:'水',水:'火',火:'金',金:'木'};return KE[a]===b;
-    }).map(b=>a+'克'+b));
-    const segScan=(dC2,tag)=>((dC2.split(tag)[1]||'').split('\n【')[0]);
-    const scanTxt=segScan(dD,'【三传拆解】')+'\n'+segScan(dC,'【类神对照】');
-    const badPairs=[].concat(...shengPairs,...kePairs).filter(p=>scanTxt.indexOf(p)>=0);
-    ok(badPairs.length===0, '　└ 三传/类神段零传间生克短语（'+(badPairs.length?('出现:'+badPairs.join('/')):'全枚举扫描干净')+'）', '');
-    // 占时提醒同源：子时盘问午高峰 → 提醒在位；巳时盘 → 不提醒
-    ok(renderDeep(calc(2026,12,7,0),'明天午高峰跑外卖顺吗').indexOf('占时核对')>=0,
-       '占时与所问不符 → renderDeep 注入提醒（与 aiBuildPrompt 同源 qMismatchSeg）', '');
-    ok(dD.indexOf('占时核对')<0,
-       '　└ 占时在业务词支段内 → 不提醒', '');
-    // runAI 分流：deep 走本地渲染、不调 AI；基础版仍走 AI
-    ok(code.indexOf('正在生成高级解读')>=0 && code.indexOf('不经过 AI')>=0,
-       'runAI deep 分流到本地渲染（提示文案+尾注在位）', '');
-    ok(code.indexOf('aiBuildPrompt(r,q,qtArg,false)')>=0,
-       '　└ 基础版仍走 aiBuildPrompt 调 AI（deep 分支不回归）', '');
-    ok(code.indexOf("if(!AI_PROXY&&!deep)")>=0,
-       '　└ AI_PROXY 门槛只约束基础版（高级版本地渲染不受限）', '');
   }
 
   // ⑨ 《粹言》：「此外又有戊辰、戊戌日返吟两课」亦作缀瑕取用
