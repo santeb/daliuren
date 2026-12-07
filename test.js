@@ -1075,6 +1075,42 @@ group('21. 线 C：去五档 → 判词 + 应期 + 判据明细');
     (rUsed * 100).toFixed(1) + '% < ' + (rAny * 100).toFixed(1) + '%');
   ok(rUsed < 0.20, '取用类神空亡率贴近理论值 2/12≈16.7%（候选集口径会漂到 23.8%）',
     (rUsed * 100).toFixed(1) + '%');
+  // 应期日期预计算（2026-12-07）：窗口是相对日期（第N日），引擎须算定公历+干支，
+  // AI/页面只许照转。断言三件事：① 锚例（12-03 辛亥日酉时课，应期第4日=12-07 乙卯）
+  // ② 太岁发用不给日期（12-07 未时发用午=丙午年支 → 「本年内」且无 yqDate）
+  // ③ 全样本不变量——凡给出 yqDate，ISO 日期必须=起课日+N，且干支的支必须=发用支
+  {
+    // 锚例改用 12-03 酉时（辛亥日）：发用卯，不撞岁/月建/月将/旬首/日支/时支，
+    // 走「顺推四位」→ 第4日 = 12-07 乙卯。
+    // ⚠️ 原锚例是 12-07 未时（发用午），它撞了太岁（丙午年）——2026-12-07 修 y 取 r.ysb 后
+    // 该课改走「应在本年之内」不再给日期，所以锚例必须换：旧锚例实际锁的是缺陷路径
+    // （r.raw 缺失 → 太岁分支不触发），页面与引擎结论当时并不一致。
+    const ra = calc(2026, 12, 3, 9);
+    const qa = { key: 'chu', l: '出行' };
+    const ya = yingqi(ra, qa, null, panding(ra, qa, null).ok);
+    const anchorOk = ya.yqDate && ya.yqDate.iso === '2026-12-07' && ya.yqDate.gz === '乙卯' && ya.yqDate.n === 4;
+    // 太岁发用守门：12-07 未时发用午=丙午年支，必须走「本年之内」且不给日期（页面口径）
+    const ry = calc(2026, 12, 7, 7);
+    const yy = yingqi(ry, qa, null, panding(ry, qa, null).ok);
+    const taiSuiOk = yy.win.indexOf('本年') >= 0 && !yy.yqDate;
+    let dbad = 0, dn = 0;
+    for (let d = 0; d < 120; d++) {
+      const r = calc(2026, 1 + (d % 12), 1 + (d % 28), d % 12);
+      const q = { key: 'chu', l: '行人' };
+      const yq = yingqi(r, q, null, null);
+      if (!yq.yqDate) continue;
+      dn++;
+      const dt = new Date(Date.UTC(r.ymd.y, r.ymd.m - 1, r.ymd.d));
+      dt.setUTCDate(dt.getUTCDate() + yq.yqDate.n);
+      const iso = dt.getUTCFullYear() + '-' + ('0' + (dt.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + dt.getUTCDate()).slice(-2);
+      const gzBr = mod((r.dsb.branch + yq.yqDate.n) % 12, 12);
+      if (yq.yqDate.iso !== iso || gzBr !== r.chu || !/戊|己|庚|辛|壬|癸|甲|乙|丙|丁/.test(yq.yqDate.gz[0])) dbad++;
+    }
+    ok(anchorOk && taiSuiOk && dbad === 0 && dn > 0,
+      '应期日期预计算：锚例 12-03 酉时→2026-12-07 乙卯 + 太岁发用不给日期 + ' + dn + ' 局全样本日期/干支自洽',
+      'anchor=' + JSON.stringify(ya.yqDate) + ' taiSui=' + JSON.stringify(yy.yqDate) + '/' + yy.win
+        + ' bad=' + dbad + ' n=' + dn);
+  }
   const tot = nT + nF + nU;
   console.log('   三态分布：可 ' + (nT / tot * 100).toFixed(1) + '%　难 ' +
     (nF / tot * 100).toFixed(1) + '%　难以遽断 ' + (nU / tot * 100).toFixed(1) + '%');

@@ -2308,8 +2308,12 @@ function yingqi(r,qtype,nm,verdictOk){
   var chuan=[r.chu,r.zhang,r.mo];
   var lessons=r.lessons||[],dayBr=(lessons[2]&&lessons[2].l!==undefined)?lessons[2].l:0;
   var jian=(r.msb&&typeof r.msb.branch==='number')?(r.msb.branch%12):0;
-  var y=0;
-  try{ if(r.raw) y=yearSB(r.raw.y,r.raw.m,r.raw.d).branch; }catch(e){ y=-1; }
+  // 2026-12-07 修：此处原为 yearSB(r.raw.y,r.raw.m,r.raw.d) —— 而 r.raw 只在页面起课路径
+  // （起课按钮里 r.raw={y,m,d}）才存在，纯引擎调用（test/smoke/脚本）永远是 undefined，
+  // 于是 y=-1、「太岁发用」分支永不触发，同一课在页面与引擎两处得出不同应期
+  // （实证 12-07 未时：发用午=丙午年太岁，页面「应在本年之内」，引擎「第3日→12-10」）。
+  // 年支直接取年柱 r.ysb，两边同源，不再依赖 UI 侧字段。
+  var y=(r.ysb&&typeof r.ysb.branch==='number')?r.ysb.branch:-1;
   var b0=ls.inC.length?ls.inC[0]:(ls.brs.length?ls.brs[0]:r.chu);
   var wx0=wxState(b0,jian);
   var fast=(wx0==='旺'||wx0==='相');
@@ -2359,6 +2363,21 @@ function yingqi(r,qtype,nm,verdictOk){
     if(st>=1&&st<=4) win='应在第'+st+'日之后（本日支'+BRAN[dayBr]+'顺推四位为'+s4.join('、')+'，发用'+BRAN[r.chu]+'居其第'+st+'位）';
     else win='本日支'+BRAN[dayBr]+'顺推四位为'+s4.join('、')+'，发用'+BRAN[r.chu]+'不在其内 —— 不当以日推，远则应于年月';
     src='发用不见岁月旬时者，以本日地支顺推四位——四位已由引擎算定，无须再推';
+    // 2026-12-07 加：应期日期预计算。窗口是相对日期（第N日），用户与 AI 都需要换算成
+    // 公历——换算交给引擎做（起课日+N），AI 只许照转不许自行换算（12-04 应期禁换算
+    // 的延伸：连日期都由引擎算定，模型彻底没有发挥空间）。干支由 dsb.idx（六十甲子序）
+    // 逐日顺推，与发用支天然咬合（第 st 位的支=发用支），无需另验。
+    // ⚠️ 日期字段是 r.ymd 不是 r.raw（后者根本不存在，yearSB(r.raw…) 那行一直在空转）。
+    if(st>=1&&st<=4&&r.ymd&&typeof r.ymd.y==='number'){
+      try{
+        var dtd=new Date(Date.UTC(r.ymd.y,r.ymd.m-1,r.ymd.d));
+        dtd.setUTCDate(dtd.getUTCDate()+st);
+        var gzIdx=mod((r.dsb&&r.dsb.idx!==undefined?r.dsb.idx:0)+st,60);
+        out.yqDate={iso:dtd.getUTCFullYear()+'-'+('0'+(dtd.getUTCMonth()+1)).slice(-2)+'-'+('0'+dtd.getUTCDate()).slice(-2),
+                    gz:STEM[gzIdx%10]+BRAN[gzIdx%12],
+                    n:st};
+      }catch(eDate){/* 日期映射失败不阻塞应期输出 */}
+    }
   }
   // ④ 伏吟/反吟：通说「伏吟以冲为应，反吟以合为应」，附具体所指之日支
   if(r.isFuYin){ win+='；伏吟主静，宜取类神之冲（'+BRAN[mod(b0+6,12)]+'）日为动日'; }
@@ -2694,7 +2713,7 @@ function renderFortuneCard(r,ft){
   }
   if(brk){
     var h='';
-    h+='<div class="fc-yq"><div class="fc-yq-h">应期 · '+escHtml(yq.win)+'</div>';
+    h+='<div class="fc-yq"><div class="fc-yq-h">应期 · '+escHtml(yq.win)+(yq.yqDate?('（'+escHtml(yq.yqDate.iso)+' '+escHtml(yq.yqDate.gz)+'日）'):'')+'</div>';
     for(var yi=0;yi<yq.lines.length;yi++) h+='<div>'+escHtml(yq.lines[yi])+'</div>';
     if(yq.note) h+='<div style="color:var(--faint);font-size:.72rem;margin-top:4px">'+escHtml(yq.note)+'</div>';
     h+='</div>';
@@ -3390,6 +3409,7 @@ function renderBaihua(r){
     else posTxt='它没排进三传 —— 古法认为没有落点，谈日期就没有凭据';
     h+='<p style="margin:12px 0 4px"><strong>③ 什么时候</strong></p>'+
       '<p style="margin:2px 0">应期大致 <b>'+escHtml(yq.win)+'</b>'+
+      (yq.yqDate?('，换算成公历是 <b>'+escHtml(yq.yqDate.iso)+'（'+escHtml(yq.yqDate.gz)+'日）</b>'):'')+
       (yq.speed?('，节奏偏<b>'+yq.speed+'</b>'):'')+'。'+
       (posTxt?('为什么？'+posTxt+'。'):'')+'</p>'+
       '<p style="margin:2px 0;color:var(--dim);font-size:.77rem">'+
@@ -3826,7 +3846,7 @@ document.getElementById('btnTTS').addEventListener('click',function(){
   var pd=(r0&&r0.panding)||(r0?panding(r0,r0.qtype,r0.nm):{verdict:'',lines:[],items:[]});
   var yq=(r0&&r0.yingqi)||null;
   var text='大六壬课象：'+pd.verdict+'。'+pd.lines.join('')
-    +(yq?('应期：'+yq.win+'。'):'');
+    +(yq?('应期：'+yq.win+(yq.yqDate?('，'+yq.yqDate.iso+' '+yq.yqDate.gz+'日。'):'。')+''):'');
   // 使用 render_ui 提示用户确认，或者直接用 tts 工具
   var el=document.getElementById('fcRslt');
   if(el) el.innerHTML+=' <span style="font-size:.7rem;color:var(--dim)">（语音播报中…）</span>';
@@ -4202,7 +4222,7 @@ function aiBuildPrompt(r,q,qtOverride,deep){
   L.push('8. 事实引用纪律（最高优先级，与前面规则冲突时以本条为准）：');
   L.push('① 传位名称一律照转盘面数据中三传与类神三传的原文，禁止错标（末传不得写成中传）；同一条支在课体三传与类神三传中位置可能不同，提到时必须写明属于哪套三传；');
   L.push('② 五行生克只许照转三传判据、类神事实两个数据块的预计算结果；传与传之间、类神三传各传之间的生克未预计算的一律禁止写出——不写生克，就只写乘将、旺衰与空亡；');
-  L.push('③ 应期窗口与理由只许照转引擎原文（顺推四位的结果引擎已算定写入原文，直接引用即可），禁止补充任何自行推算过程（顺推地支、数位数之类一律不许出现）；');
+  L.push('③ 应期窗口与理由只许照转引擎原文（顺推四位的结果引擎已算定写入原文，直接引用即可）；具体日期只许照转「应期日期」预计算行，无该行时禁止给出任何公历日期或干支日；禁止补充任何自行推算过程（顺推地支、数位数、由窗口换算日期之类一律不许出现）；');
   L.push('④ 神煞数据块已逐条编号并注明总数：写解读时逐条编号核对，每一条都必须在正文中至少点到一次（可分散在各节），禁止整条遗漏——漏掉关键神煞会让整篇解读偏向悲观或乐观；');
   L.push('⑤ 不得在结尾或任何位置给整体成败、走向评级——「结果平平」「没大突破」「中等偏上」「走向平稳」「未见明显转折」「三传走向平平」这类含糊总结与明断同罪，除非引擎判定明文如此。');
   L.push('');
@@ -4326,6 +4346,7 @@ function aiBuildPrompt(r,q,qtOverride,deep){
     }
     if(yq&&yq.win){
       L.push('应期窗口：'+yq.win+(yq.speed?('（节奏：'+yq.speed+'）'):''));
+      if(yq.yqDate) L.push('应期日期（预计算）：'+yq.yqDate.iso+'（'+yq.yqDate.gz+'日）—— 照转即可，禁止换算成其他时间尺度或另行推算');
       if(yq.lines) for(var yi3=0;yi3<yq.lines.length&&yi3<3;yi3++) L.push('应期说明'+(yi3+1)+'：'+yq.lines[yi3]);
       if(yq.items) for(var yj3=0;yj3<yq.items.length&&yj3<6;yj3++){
         var it3=yq.items[yj3];
