@@ -3407,11 +3407,25 @@ function renderBaihua(r){
     else if(pi===1) posTxt='它排在三传第二步（中传）—— 古法认为要过一段才动';
     else if(pi===2) posTxt='它排在三传第三步（末传）—— 古法认为排得靠后，应得晚';
     else posTxt='它没排进三传 —— 古法认为没有落点，谈日期就没有凭据';
+    // 2026-12-07：太岁发用只给「年」不给日期，原样输出是句空话，把为什么没日期说明白。
+    var benTxt=(!yq.yqDate&&yq.win.indexOf('本年')>=0)
+      ?'（发用即太岁：古法对这一式只给「年」的范围，不锁具体日期 —— 盘上无日可推。）':'';
+    // 婚姻应期补古法参验（display 层，不进计分）：卷三·婚姻章「末传合处验成期」——
+    //   通用 yingqi 是三派通法，婚姻类古籍另有专法，照转预计算事实，不替它下结论。
+    var heTxt='';
+    if(qt&&qt.key==='hun'&&typeof r.mo==='number'){
+      var heBr=BIFA_LIUHE[r.mo];
+      heTxt='<p style="margin:2px 0;color:var(--dim);font-size:.77rem">'+
+        '另：婚姻章古法有专句「末传合处验成期」。本课末传 '+BRAN[r.mo]+
+        '，所合者为 '+BRAN[heBr]+' —— 古人以此参验成事之期，可两说并看。</p>';
+    }
     h+='<p style="margin:12px 0 4px"><strong>③ 什么时候</strong></p>'+
       '<p style="margin:2px 0">应期大致 <b>'+escHtml(yq.win)+'</b>'+
       (yq.yqDate?('，换算成公历是 <b>'+escHtml(yq.yqDate.iso)+'（'+escHtml(yq.yqDate.gz)+'日）</b>'):'')+
       (yq.speed?('，节奏偏<b>'+yq.speed+'</b>'):'')+'。'+
+      benTxt+
       (posTxt?('为什么？'+posTxt+'。'):'')+'</p>'+
+      heTxt+
       '<p style="margin:2px 0;color:var(--dim);font-size:.77rem">'+
       '应期是三派并存的老争论：《大六壬说约》看初传、《六壬金铰剪》按太岁月建逐级发用、'+
       '另一派专看类神。本页站「类神为主、初传为辅」这一队 —— 换流派，日期就不一样。</p>';
