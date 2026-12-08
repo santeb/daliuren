@@ -48,7 +48,7 @@ const { STEM, BRAN, calc, daySB, hourSB, monthSB, yearSB, getYueJiang, jqTime, a
         keti, ketiScore, liuqin5, normQ, KT_SCORE, KT_SANHE_E, LQ5, QTYPES, KE, SHENG, detectQ,
         XI_MAP, nianming, LEISHEN, liuWx, WX_BR,
         leishenBr, leishenScore, jiangBr, LS_CAP, JIANGS_SCORE,
-        panding, yingqi, LS_HEAD, HE6, relPhrase, wxRelNote, chuanRel,
+        panding, yingqi, LS_HEAD, HE6, relPhrase, wxRelNote, chuanRel, nextStepAdvice,
         renderBaihua, JIANG_BAI, WX_BAI, TIANJIANG,
         encodeShare, parseShareQuery, aiBuildPrompt, bifaHits } = DLR;
 
@@ -1750,6 +1750,50 @@ group('29. 引流三件套：OG 卡片 / 课例历史 / PWA');
      '地点下拉框填充逻辑无短路条件、默认项「自定义经度」在位');
 }
 
+
+// ───────────────────────────────────────────────
+// 29. 下一步参考（2026-12-08）：引擎层方向句，纯读 panding 已算事实，不碰 verdict / AI。
+//     守四件事：①每条锚定取用类神；②无成败断言／行动指令／吉凶单字（与 verdict 同口径）；
+//              ③不含任何日期，类神空亡时尤其不给；④独立节点渲染，不改写 verdict。
+// ───────────────────────────────────────────────
+group('29. 下一步参考：方向句/禁词守门/空亡不给日期/独立节点');
+{
+  const VAL_NEXT=/可期|难期|可成|难成|可得|难得|可胜|可愈|宜进|宜守|宜静|宜待|宜借|须防|务必|切忌|大吉|大凶|吉祥如意|顺遂|亨通|不佳|有损|有助|此非美占|宜止|可望|可觅|难觅|可遇|难遇|此事可|[吉凶]/;
+  const BAN_NEXT=['大吉','大凶','吉凶','顺利','不利','必成','必败','注定','一定会','恭喜','可惜'];
+  const keys29=Object.keys(QTYPES);
+  const dates29=[[2026,12,8,9],[2026,6,15,14],[2025,3,22,6],[2024,9,10,18]];
+  let n29=0,empty29=0,badAnchor=0,badWord=0,badDate=0,kong29=0,badVerdict=0;
+  for(const qk of keys29){
+    for(const [y,m,d,hb] of dates29){
+      const r=calc(y,m,d,hb);
+      const pd=panding(r,{key:qk,l:(QTYPES[qk]&&QTYPES[qk].l)||qk},null);
+      const d0=pd.leishen&&pd.leishen.detail&&pd.leishen.detail[0];
+      if(!d0) continue;   // 类神未定：方向句为空是设计，不计入样本
+      const t=nextStepAdvice(r,pd);
+      n29++;
+      if(!t){ empty29++; continue; }
+      if(t.indexOf(BRAN[d0.br])<0) badAnchor++;
+      if(VAL_NEXT.test(t)||BAN_NEXT.some(w=>t.indexOf(w)>=0)) badWord++;
+      if(/\d+\s*[年月日]/.test(t)||/[子丑寅卯辰巳午未申酉戌亥]日/.test(t)) badDate++;
+      const vd=pd.verdict;
+      nextStepAdvice(r,pd);
+      if(pd.kong){ kong29++; }
+      if(pd.verdict!==vd) badVerdict++;
+    }
+  }
+  ok(n29>0,'有类神样本生成方向句（'+n29+' 个）');
+  ok(empty29===0,'有类神样本方向句均非空',empty29+' 空');
+  ok(badAnchor===0,'每条方向句点名取用类神（锚定盘面事实）',badAnchor+' 处未锚定');
+  ok(badWord===0,'方向句无成败断言／行动指令／吉凶单字',badWord+' 处');
+  ok(badDate===0,'方向句不含任何日期（含 '+kong29+' 个空亡样本）',badDate+' 处');
+  ok(badVerdict===0,'nextStepAdvice 纯读不改写 verdict',badVerdict+' 处');
+  ok(nextStepAdvice(calc(2026,12,8,9),{leishen:{detail:[]}})==='','无类神数据时返回空（不硬凑方向）');
+  const htmlFull29=fs.readFileSync(HTML,'utf8');
+  ok(/id="fcNext"/.test(htmlFull29),'HTML 有 fcNext 独立节点（方向句不进 verdict）');
+  const code29=(htmlFull29.match(/function renderFortuneCard[\s\S]*?\n}\n/)||[''])[0];
+  ok(code29.indexOf('fcNext')>=0&&code29.indexOf('nextStepAdvice')>=0,
+     'renderFortuneCard 渲染 fcNext 并调用 nextStepAdvice');
+}
 
 // ───────────────────────────────────────────────
 // Windows 控制台默认 GBK，而 ✗ / OK 不在 GBK 字符集中：一旦有断言失败、console.log 写出 ✗，

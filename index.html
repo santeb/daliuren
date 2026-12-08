@@ -122,6 +122,9 @@ select.ipt option{background:var(--bg)}
 .fc-pan p{margin:0 0 3px}
 .fc-yq{margin-top:9px;padding:8px 10px;border:1px solid rgba(200,144,64,.28);background:rgba(200,144,64,.07);border-radius:8px;font-size:.78rem;line-height:1.85}
 .fc-yq-h{font-weight:600;color:var(--gold2);font-size:.8rem;margin-bottom:4px}
+/* 下一步参考（2026-12-08）：淡框区别于应期金框，给方向不给判语 */
+.fc-next{margin-top:9px;padding:8px 10px;border:1px solid rgba(138,128,112,.28);background:rgba(138,128,112,.07);border-radius:8px;font-size:.78rem;line-height:1.85;color:var(--dim)}
+.fc-next-h{font-weight:600;color:var(--gold2);font-size:.8rem;margin-bottom:4px}
 .fc-it{margin-top:8px}
 .fc-it-r{display:flex;gap:8px;margin-bottom:3px;font-size:.72rem;line-height:1.7}
 .fc-it-k{color:var(--faint);width:3.6em;flex:none}
@@ -325,6 +328,7 @@ select.ipt option{background:var(--bg)}
       <div class="fc-bdy">
         <div class="fc-lbl">课象摘要</div>
         <div class="fc-rslt" id="fcRslt"></div>
+        <div class="fc-next" id="fcNext"></div>
         <div class="fc-tags" id="fcTags"></div>
         <div class="fc-pan" id="fcPan"></div>
         <div class="fc-brk" id="fcBrk"></div>
@@ -2128,6 +2132,37 @@ function kexiangSummary(out,b0,lq0,pos,inC,j0,wx0,rel0,kong0,cs0){
   return (out.head||'')+'　'+kx.join('·');
 }
 
+// ── 下一步参考（2026-12-08）：把课象事实翻成「通常可以先做什么」的方向句 ──
+//   设计纪律（test.js 第 29 组守门）：
+//   ① 纯读 pd.leishen.detail[0]（panding 已算好的取用类神事实），不重算、不改判定、不碰 verdict；
+//   ② 事实在前、动作在后，每条都能在盘上复核；给方向不给判语；
+//   ③ 措辞避开两组禁词（成败断言／行动指令／吉凶单字）；
+//   ④ 不出现任何日期 —— 类神空亡时尤其不给，与 yingqi 口径一致；
+//   ⑤ 末尾挂免责句：依古人通说，非本页对成败的预测。
+function nextStepAdvice(r,pd){
+  var d0=(pd&&pd.leishen&&pd.leishen.detail&&pd.leishen.detail[0])||null;
+  if(!r||!d0) return '';
+  var inC=pd.leishen.inC||[],out=[];
+  if(d0.kong) out.push('类神落旬空，事体未实，先核实信息是否落地，先不据此拍板');
+  var cs0=(r.csMap&&r.csMap[d0.br])||'';
+  if(cs0==='墓') out.push('类神临墓，事在收纳未显阶段，先查关键环节是否齐备');
+  if(inC.length){
+    if(d0.pos===0)      out.push('类神入初传，事有发动之机，可先着手准备');
+    else if(d0.pos===1) out.push('类神入中传，事有发动之机但节奏偏后，可先做准备');
+    else                out.push('类神入末传，事有发动之机但节奏偏后，可先做准备');
+  }else{
+    out.push('类神不入三传，事无发动之机，先等条件成熟');
+  }
+  if(d0.wx==='旺'||d0.wx==='相') out.push('类神'+d0.wx+'于月令，得气，主动推进的条件较足');
+  else if(d0.wx==='休'||d0.wx==='囚'||d0.wx==='死') out.push('类神'+d0.wx+'于月令，气弱，先把基础打实，不必急进');
+  if(d0.ganRel==='克')        out.push('类神克日干，事体对己方有压力，动手前先确认关键约束');
+  else if(d0.ganRel==='被克') out.push('日干克类神，己方能主导，可先拿主意');
+  if(!out.length) return '';
+  // 首个「类神」点名取用类神之地支（如「类神（午）」），既让读者对应盘面，也让「锚定事实」可验。
+  var body=out.join('；').replace('类神','类神（'+BRAN[d0.br]+'）');
+  return body+'。以上依古人通说的应对方向，非本页对成败的预测。';
+}
+
 // ── 判词：类神得失 + 课体 + 三传走向 → 课象陈述 + 判据明细 ──────────────
 // ⚠️ 2026-11-03 更名说明：此函数原名即 panding（判定），现**不再产出判定结论**，
 //    只产出课象陈述（lines／items）与课象摘要（verdict）。
@@ -2703,6 +2738,7 @@ function renderFortuneCard(r,ft){
   var el=document.getElementById('fcEl');
   var sym=document.getElementById('fcSym');
   var rslt=document.getElementById('fcRslt');
+  var next=document.getElementById('fcNext');
   var tags=document.getElementById('fcTags');
   var pan=document.getElementById('fcPan');
   var brk=document.getElementById('fcBrk');
@@ -2719,6 +2755,12 @@ function renderFortuneCard(r,ft){
   sym.style.color='var(--dim)';
   rslt.textContent=pd.verdict;
   rslt.style.color=col;
+  // 下一步参考：独立节点，纯读 pd 生成方向句；措辞受 test.js 禁词守门，不动 verdict/AI。
+  if(next){
+    var ns=nextStepAdvice(r,pd);
+    next.innerHTML=ns?('<div class="fc-next-h">下一步参考</div>'+escHtml(ns)):'';
+    next.style.display=ns?'':'none';
+  }
   if(tags){
     var th='';
     if(ft.tags){ for(var i=0;i<ft.tags.length;i++){ th+='<span class="tg '+ft.tags[i].c+'">'+ft.tags[i].t+'</span>'; } }
@@ -4602,6 +4644,7 @@ globalThis.DLR={
   leishenBr:leishenBr,leishenScore:leishenScore,jiangBr:jiangBr,getYongshen:getYongshen,
   LS_CAP:LS_CAP,LS_ZHU:LS_ZHU,LS_SHA:LS_SHA,LS_GANREL:LS_GANREL,SRC:SRC,
   panding:panding,yingqi:yingqi,LS_HEAD:LS_HEAD,HE6:HE6,brKong:brKong,
+  nextStepAdvice:nextStepAdvice,
   LQ_NAME:LQ_NAME,relPhrase:relPhrase,wxRelNote:wxRelNote,chuanRel:chuanRel,
   JIANGS_SCORE:JIANGS_SCORE,
   KE:KE,SHENG:SHENG,XI_MAP:XI_MAP,ELEM:ELEM,ELEM_S:ELEM_S,BRAN:BRAN,
