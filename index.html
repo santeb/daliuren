@@ -23,6 +23,12 @@
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://santeb.github.io/daliuren/assets/og.jpg">
+<!-- SEO（2026-12-08）：canonical 收敛到唯一地址；JSON-LD 声明为免费网页应用，便于搜索引擎判型。
+     注意：本段必须在引擎 <script> 之前——test.js 按「无属性 <script>」抽块，JSON-LD 带 type 不受影响。 -->
+<link rel="canonical" href="https://santeb.github.io/daliuren/">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"大六壬在线起课","alternateName":"大六壬在线排盘","url":"https://santeb.github.io/daliuren/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","browserRequirements":"需要 JavaScript","inLanguage":"zh-CN","isAccessibleForFree":true,"description":"免费在线大六壬排盘工具：输入时间自动起课，四课三传、十二天将、神煞、类神与应期推算，附白话课象解读与传统文献出处。","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},"author":{"@type":"Person","name":"santeb"}}
+</script>
 <!-- PWA（2026-11-19）：可「添加到主屏幕」，离线可用 -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#13100c">
@@ -193,7 +199,9 @@ select.ipt option{background:var(--bg)}
 </style>
 <!-- 51.la 统计（2026-11-16 san 申请，应用名 daliuren）：守门员第 25 组锁此段防改版丢失 -->
 <script charset="UTF-8" id="LA_COLLECT" src="//sdk.51.la/js-sdk-pro.min.js"></script>
-<script>LA.init({id:"3RqbDTFemGO9RZSb",ck:"3RqbDTFemGO9RZSb"})</script>
+<script>LA.init({id:"3RqbDTFemGO9RZSb",ck:"3RqbDTFemGO9RZSb",autoTrack:true})</script>
+<!-- autoTrack:true 是 51.la「事件分析」总开关：不开则 LA.track 为空转告警（SDK 自 2022-05-01 起默认关闭）。
+     后台若未开通该模块，打开不影响 PV/UV，只是事件不上报；届时改用百度统计事件（track() 已内置 _hmt 转发）。 -->
 </head>
 <body>
 <div class="hdr">
@@ -3726,9 +3734,27 @@ function updateSolarHint(){
 
 // ─── 绑定事件 ─────────────────────────────────────────────
 document.getElementById('btnDivine').addEventListener('click',function(){
-  try{ divine(); }catch(e){ console.error(e); alert('出错：'+e.message); }
+  try{ divine(); track('divine',{ok:!!window._lastR}); }
+  catch(e){ console.error(e); track('divine_err'); alert('出错：'+e.message); }
 });
 document.getElementById('btnNow').addEventListener('click',useNow);
+
+// ── 埋点：访问与站内跳转（委托，不侵入各按钮）────────────────
+(function(){
+  try{
+    track('visit',{ref:(document.referrer||'').slice(0,120)});
+    document.addEventListener('click',function(e){
+      try{
+        var t=e.target;
+        while(t&&t.tagName&&t.tagName.toLowerCase()!=='a') t=t.parentNode;
+        if(!t||!t.getAttribute) return;
+        var href=String(t.getAttribute('href')||'');
+        if(/learn\.html/.test(href)) track('learn_click');
+        else if(/^https?:/.test(href)&&href.indexOf(location.host)<0) track('outbound',{to:href.slice(0,120)});
+      }catch(e2){}
+    },true);
+  }catch(e){}
+})();
 
 // ── 专业模式开关（2026-11-18 首屏精简）──
 // 默认简洁首屏：排盘 + 四课三传 + 课象解读；
@@ -3875,6 +3901,35 @@ document.getElementById('btnTTS').addEventListener('click',function(){
 // ② 密钥只在 SCF 环境变量侧（GLM_KEY），前端与仓库零密钥；AI_PROXY 填代理地址后功能才亮；
 // ③ prompt 只喂盘面事实（天地盘/四课三传/天将/课体/神煞），要求 AI 释象不断吉凶，
 //    与全页「只存其象，不取其断」口径一致。
+// ── 埋点（2026-12-08）────────────────────────────────────────
+// 目的：51.la 只采 PV/UV，看不到「起课→解读→购买层→兑换」这条漏斗，故自建统一出口。
+// 纪律：① 任何异常都在内部吞掉，绝不允许埋点影响起课/解读；② 不采集盘面内容与兑换码明文；
+// ③ 本地环形缓冲（dlr_evt_v1，最多 120 条）便于自检，同时转投 51.la 事件（后台开启事件分析后可见）。
+var EVT_LOG_KEY='dlr_evt_v1';
+function track(name,params){
+  try{
+    var rec={n:String(name),t:Date.now()};
+    if(params&&typeof params==='object'){
+      for(var k in params){
+        if(Object.prototype.hasOwnProperty.call(params,k)&&params[k]!==undefined&&params[k]!==null) rec[k]=params[k];
+      }
+    }
+    try{
+      var buf=JSON.parse(localStorage.getItem(EVT_LOG_KEY)||'[]');
+      if(!(buf instanceof Array)) buf=[];
+      buf.push(rec); if(buf.length>120) buf=buf.slice(-120);
+      localStorage.setItem(EVT_LOG_KEY,JSON.stringify(buf));
+    }catch(e2){}
+    // 51.la 事件（autoTrack:true 生效；后台未开通事件分析时为空转，无副作用）
+    try{ if(window.LA&&typeof window.LA.track==='function') window.LA.track(String(name),rec); }catch(e3){}
+    // 百度统计事件（页面装了 hm.js 才走这条；没装则整句空转，不产生请求）
+    try{ if(window._hmt) window._hmt.push(['_trackEvent','dlr',String(name),String(rec.deep!==undefined?('deep='+rec.deep):(rec.from||''))]); }catch(e5){}
+    // 预留自定义接收端（如需接 SCF/其他后端，赋 window.__dlrTrackSink 即可，不必改本函数）
+    try{ if(typeof window.__dlrTrackSink==='function') window.__dlrTrackSink(rec); }catch(e4){}
+  }catch(e){}
+  return true;
+}
+
 var AI_PROXY='https://1348414230-jbb439qtz3.ap-guangzhou.tencentscf.com';  // SCF Web函数（2026-11-18）
 var AI_FREE_PER_DAY=1;      // 每天免费次数（方案C）
 var AI_MODEL_NOTE='GLM-4-Flash · 云端生成，仅供参考';
@@ -4037,17 +4092,19 @@ function doRedeemCode(c){ // 核心校验：返回 Promise<{ok,msg}>；校验在
     return Promise.resolve({ok:false,msg:'这个码已在本机激活，剩余 '+cur.left+' 次，无需重复激活'});
   return sha256Hex(c).then(function(h){
     var i20=REDEEM_HASHES.indexOf(h), i5=REDEEM_HASHES_5.indexOf(h), i1=REDEEM_HASHES_1.indexOf(h);
-    if(i20<0&&i5<0&&i1<0) return {ok:false,msg:'兑换码无效，请核对后重试'};
+    if(i20<0&&i5<0&&i1<0){ track('redeem_bad'); return {ok:false,msg:'兑换码无效，请核对后重试'}; }
     var n=i20>=0?REDEEM_TOTAL:(i5>=0?REDEEM_TOTAL_5:REDEEM_TOTAL_1); // 三规格：20 次/5 次/1 次
     localStorage.setItem('dlr_paid',JSON.stringify({c:c,a:Date.now(),left:n}));
+    track('redeem_ok',{n:n});   // 只记次数档位，不记码
     var d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     return {ok:true,msg:'激活成功！+'+n+' 次高级解读（'+ds+' 起算，'+REDEEM_DAYS+' 天内有效）。基础解读每天免费 1 次不受影响。'};
   });
 }
-function doRedeem(){ // 打开说明弹层（购买方式+兑换框）
+function doRedeem(why){ // 打开说明弹层（购买方式+兑换框）
   var m=document.getElementById('redeemMask');
   if(!m)return;
   m.style.display='flex';
+  track('redeem_open',{from:(typeof why==='string'?why:'btn')});
   var inp=document.getElementById('redeemInput'),msg=document.getElementById('redeemMsg');
   if(inp){inp.value='';try{inp.focus();}catch(e){}}
   if(msg)msg.textContent='';
@@ -4378,7 +4435,8 @@ function aiBuildPrompt(r,q,qtOverride,deep){
 // 2026-12-01 版本分轨：runAI(false)=基础版（免费额度专用），runAI(true)=高级版（只扣兑换包）
 function runAI(deep){
   var r=window._lastR;
-  if(!r){alert('请先起课');return;}
+  track(deep?'ai_deep_click':'ai_base_click');
+  if(!r){alert('请先起课');track('ai_noplate');return;}
   if(!AI_PROXY){alert('AI 解读通道筹备中，敬请期待');return;}
 
   var qq=aiQuota(),pl=paidLeft();
@@ -4388,11 +4446,13 @@ function runAI(deep){
   if(deep){
     if(pl<=0&&!trial){
       doRedeem();
+      track('paywall',{trialUsed:true});
       var _m=document.getElementById('redeemMsg');
       if(_m) _m.textContent='高级解读单次 ¥1、次数包 20 次 · 9.9 元 · 60 天有效（合 ¥0.5/次，省 50%），激活后即可使用（基础解读每天免费 1 次不受影响；本设备的免费体验已用过）。';
       return;
     }
   }else if(qq.left<=0){
+    track('ai_quota_out',{hasPaid:pl>0});
     alert(pl>0
       ?'今日免费解读次数已用完（每天 '+AI_FREE_PER_DAY+' 次）。点「高级解读」可用次数包来一次深度版，或明天再来。'
       :'今日免费解读次数已用完（每天 '+AI_FREE_PER_DAY+' 次）。点「兑换码」激活次数包（20 次 · 60 天有效）解锁高级解读，或明天再来。');
@@ -4421,6 +4481,7 @@ function runAI(deep){
     // 也扣当天配额（HTTP 502 的 {"error":...} 也走本分支）。改为仅成功才扣次数。
     var txt=(j&&j.text)?String(j.text):null;
     if(txt){
+      track('ai_ok',{deep:deep?1:0,trial:trial?1:0,len:txt.length});
       aiUseOnce(deep);
       var nq=aiQuota(),npl=paidLeft();
       qt.textContent=(deep
@@ -4429,6 +4490,7 @@ function runAI(deep){
     }
     // 错误文案人话化：「上游请求失败: 上游超时」这类技术话新手看不懂
     if(!txt){
+      track('ai_err',{deep:deep?1:0});
       var raw=(j&&j.error)||'未知错误';
       txt=String(raw).indexOf('超时')>=0?'（AI 服务正忙，等了太久没响应——次数没扣，稍后再试一次）'
         :'（生成失败：'+raw+'——次数没扣，可稍后再试）';
@@ -4558,7 +4620,7 @@ globalThis.DLR={
 })();
 </script>
 <footer style="margin:18px auto 26px;padding:0 16px 6px;text-align:center;font-size:.68rem;color:var(--faint);line-height:1.9">
-  大六壬 · 在线起课 &nbsp;·&nbsp; <a href="learn.html" style="color:var(--faint);text-decoration:none;border-bottom:1px dotted var(--border)">入门学习</a> &nbsp;·&nbsp; &copy; 2026 santeb &nbsp;·&nbsp;
+  大六壬 · 在线起课 &nbsp;·&nbsp; <a href="learn.html" style="color:var(--faint);text-decoration:none;border-bottom:1px dotted var(--border)">入门学习</a> &nbsp;·&nbsp; <a href="zongmen.html" style="color:var(--faint);text-decoration:none;border-bottom:1px dotted var(--border)">九宗门取用</a> &nbsp;·&nbsp; &copy; 2026 santeb &nbsp;·&nbsp;
   <a href="https://github.com/santeb/daliuren" target="_blank" rel="noopener" style="color:var(--faint);text-decoration:none;border-bottom:1px dotted var(--border)">MIT License</a>
   <br>内容源自传统术数文献整理，仅供文化研究与娱乐参考，请勿作为重大决策依据
 </footer>

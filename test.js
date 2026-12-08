@@ -1295,7 +1295,8 @@ group('25. 51.la 统计码在位');
   const LA_ID = '3RqbDTFemGO9RZSb';
   ok(page.indexOf('id="LA_COLLECT"') >= 0 && page.indexOf('sdk.51.la/js-sdk-pro.min.js') >= 0,
      '51.la SDK 脚本在位');
-  const iInit = page.indexOf('LA.init({id:"' + LA_ID + '",ck:"' + LA_ID + '"})');
+  // 2026-12-08：允许附加配置项（autoTrack 事件开关），仍锁死 id/ck 必须与申请值一致
+  const iInit = page.indexOf('LA.init({id:"' + LA_ID + '",ck:"' + LA_ID + '"');
   ok(iInit > 0, 'LA.init 的 id/ck 与申请值一致', iInit >= 0 ? LA_ID : '不匹配');
   const iHead = page.indexOf('</head>');
   ok(iInit > 0 && iHead > iInit, '统计脚本位于 </head> 之前');

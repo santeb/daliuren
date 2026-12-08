@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+# 内部打勾页，不对搜索引擎开放（2026-12-08）
+Disallow: /exam_sheet.html
+
+# 百度/必应/谷歌通用站点地图
+Sitemap: https://santeb.github.io/daliuren/sitemap.xml

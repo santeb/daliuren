@@ -3,10 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>大六壬 · 入门学习</title>
-<meta name="description" content="大六壬入门学习路线：起课七步、断课五步、必背清单，配合在线排盘工具边学边练">
-<meta name="og:title" content="大六壬 · 入门学习">
+<title>大六壬入门：起课七步、断课五步与必背清单</title>
+<meta name="description" content="大六壬怎么入门？起课七步（定月将、定时辰、起天地盘、排四课、发三传）、断课五步与必背清单，术语用白话讲清楚，配在线排盘工具边学边练。">
+<meta name="og:title" content="大六壬入门：起课七步、断课五步与必背清单">
 <meta name="og:description" content="起课七步、断课五步、必背清单——配合在线排盘工具边学边练">
+<!-- SEO（2026-12-08）：补 canonical 与统计；学习页此前没有埋码，站内一跳就断数据 -->
+<link rel="canonical" href="https://santeb.github.io/daliuren/learn.html">
+<script charset="UTF-8" id="LA_COLLECT" src="//sdk.51.la/js-sdk-pro.min.js"></script>
+<script>LA.init({id:"3RqbDTFemGO9RZSb",ck:"3RqbDTFemGO9RZSb",autoTrack:true})</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"大六壬入门：起课七步、断课五步与必背清单","inLanguage":"zh-CN","author":{"@type":"Person","name":"santeb"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://santeb.github.io/daliuren/learn.html"},"isPartOf":{"@type":"WebSite","name":"大六壬在线起课","url":"https://santeb.github.io/daliuren/"}}
+</script>
 <link rel="icon" href="assets/icon-192.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Ma+Shan+Zheng&display=swap">
@@ -233,7 +240,7 @@ footer a{color:var(--faint);text-decoration:none;border-bottom:1px dotted var(--
 
 <footer>
   大六壬 · 入门学习 &nbsp;·&nbsp; 内容源自传统术数文献整理，仅供文化学习与参考<br>
-  <a href="index.html">在线排盘</a> &nbsp;·&nbsp; &copy; 2026 santeb
+  <a href="index.html">在线排盘</a> &nbsp;·&nbsp; <a href="zongmen.html">九宗门取用</a> &nbsp;·&nbsp; &copy; 2026 santeb
 </footer>
 
 <script>
@@ -262,6 +269,31 @@ footer a{color:var(--faint);text-decoration:none;border-bottom:1px dotted var(--
     });
   });
   refresh();
+})();
+</script>
+
+<!-- 埋点（2026-12-08）：学习页与工具页同一套事件名，便于合并看「学 → 用」的转化 -->
+<script>
+(function(){
+  function evt(n,extra){
+    try{
+      if(window.LA&&typeof window.LA.track==='function') window.LA.track(String(n),extra||{});
+      if(window._hmt) window._hmt.push(['_trackEvent','dlr',String(n),'learn']);
+    }catch(e){}
+    try{
+      var k='dlr_evt_v1',buf=JSON.parse(localStorage.getItem(k)||'[]');
+      if(!(buf instanceof Array))buf=[];
+      buf.push({n:String(n),t:Date.now(),p:'learn'}); if(buf.length>120)buf=buf.slice(-120);
+      localStorage.setItem(k,JSON.stringify(buf));
+    }catch(e){}
+  }
+  evt('learn_view');
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    while(t&&t.tagName&&t.tagName.toLowerCase()!=='a') t=t.parentNode;
+    if(!t||!t.getAttribute) return;
+    if(/index\.html/.test(String(t.getAttribute('href')||''))) evt('learn_to_tool');
+  },true);
 })();
 </script>
 </body>
