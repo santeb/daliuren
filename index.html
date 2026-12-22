@@ -1336,19 +1336,19 @@ function calc(y,m,d,hb,opt){
   var kvmWang=[kv1,kv2];
 
   // ═══ 六亲分析 ═══
-  // 日干为自身，按地支五行与日干五行生克定六亲
+  // 大六壬六亲以日干为我，按地支五行与日干五行生克定五位：
+  //   生我父母、我生子孙、克我官鬼、我克妻财、同我兄弟。
+  //   不分正偏、不看藏干阴阳（那是八字十神的口径，不用于六壬）。
+  //   2026-12-22 订正：原表误套八字十神(比肩/劫财/正印/偏印…)，与「六亲」名实不符。
   var dayElem=ELEM_S[dsb.stem];
-  var dayIsYang=(dsb.stem%2===0);      // 阳干为 true
   var liuQinMap={};
   for(var lq=0;lq<12;lq++){
     var be=ELEM[lq];
-    var brIsYang=(lq%2===0);           // 子寅辰午申戌为阳支
-    var same=(brIsYang===dayIsYang);   // 与我同阴阳为正、异为偏
-    if(be===dayElem)              liuQinMap[lq]= same?'比肩':'劫财';   // 同我者
-    else if(SHENG[dayElem]===be)  liuQinMap[lq]= same?'偏印':'正印';   // 生我者
-    else if(KE[dayElem]===be)     liuQinMap[lq]= same?'偏财':'正财';   // 我克者
-    else if(SHENG[be]===dayElem)  liuQinMap[lq]= same?'食神':'伤官';   // 我生者
-    else                          liuQinMap[lq]= same?'七杀':'正官';   // 克我者
+    if(be===dayElem)              liuQinMap[lq]='兄弟';   // 同我者
+    else if(SHENG[dayElem]===be)  liuQinMap[lq]='父母';   // 生我者
+    else if(KE[dayElem]===be)     liuQinMap[lq]='妻财';   // 我克者
+    else if(SHENG[be]===dayElem)  liuQinMap[lq]='子孙';   // 我生者
+    else                          liuQinMap[lq]='官鬼';   // 克我者
   }
 
   // 月将换将边界提醒（2026-11-15）：自动推定时，占日与所用月将的换将中气日相差 ≤3 天，
@@ -3265,12 +3265,12 @@ function renderInterp(r,q,ft){
         {l:'德神 '+BRAN[r.deBr],lq:lq[r.deBr],e:ELEM[r.deBr]},
         {l:'禄神 '+BRAN[r.luBr],lq:lq[r.luBr],e:ELEM[r.luBr]}
       ];
-      // 2026-11-03：表头「吉凶提示」→「象意」；六亲不再按吉凶分红绿（十神本无吉凶，吉凶是断出来的）。
+      // 2026-12-22：六亲改回大六壬五位（父母/兄弟/子孙/妻财/官鬼），象意同步换为六壬类神通说。
       var h='<div style="overflow-x:auto"><table class="gtbl" style="min-width:420px"><tr><th>位置</th><th>六亲</th><th>五行</th><th>象意（古书通说）</th></tr>';
       for(var ri=0;ri<rows.length;ri++){
         var rw=rows[ri];
         var jx='color:var(--text)';
-        var jxTip=(rw.lq==='正官'?'事业官运':rw.lq==='正财'?'钱财姻缘':rw.lq==='偏财'?'意外横财':rw.lq==='正印'?'文书长辈':rw.lq==='偏印'?'次级庇护':rw.lq==='比肩'?'同辈助力':rw.lq==='劫财'?'竞争破耗':rw.lq==='伤官'?'才华表达':rw.lq==='食神'?'福气食禄':'一般关系');
+        var jxTip=(rw.lq==='父母'?'长辈庇护·文书房屋':rw.lq==='兄弟'?'同辈助力·分夺竞争':rw.lq==='子孙'?'福气食禄·解厄':rw.lq==='妻财'?'钱财妻室·可求可得':rw.lq==='官鬼'?'压力约束·官府疾病':'');
         h+='<tr><td>'+rw.l+'</td><td style="'+jx+'">'+rw.lq+'</td><td>'+rw.e+'</td><td style="font-size:.72rem;color:var(--dim)">'+jxTip+'</td></tr>';
       }
       h+='</table></div>';
